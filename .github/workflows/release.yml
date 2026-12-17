@@ -74,4 +74,12 @@ jobs:
       - name: Verify the actual production HTTPS website and offline reopening
         env:
           KANO_LIVE_URL: https://kano.monowarz137.workers.dev/
-        run: npm run test:live-host
+        run: |
+          sleep 20
+          for attempt in 1 2 3; do
+            if npm run test:live-host; then
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
