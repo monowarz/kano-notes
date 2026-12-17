@@ -50,7 +50,7 @@ jobs:
       - name: Install locked dependencies for post-deployment browser check
         run: npm ci
       - name: Download the exact tested artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: kano-verified-dist
           path: dist
