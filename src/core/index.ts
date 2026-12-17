@@ -14,3 +14,5 @@ export * from './docx-transfer'
 export * from './transfer'
 export * from './connections'
 export * from './collaboration'
+
+export * from './profile'

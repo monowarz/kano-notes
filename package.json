@@ -1,7 +1,7 @@
 {
   "name": "kano-notes",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "commonjs",
   "scripts": {
     "build": "node build-core.cjs && node tools/build.cjs",
@@ -20,7 +20,8 @@
     "start": "node serve.cjs",
     "verify": "node tools/verify-release.cjs",
     "test:hosting": "node tests/hosting.test-runner.cjs",
-    "test:live-host": "node tests/live-host.test-runner.cjs"
+    "test:live-host": "node tests/live-host.test-runner.cjs",
+    "test:account": "node tests/account-gateway.test-runner.cjs"
   },
   "dependencies": {
     "@tiptap/core": "3.35.2",

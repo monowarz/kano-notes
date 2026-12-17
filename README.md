@@ -1,3 +1,7 @@
+# Kano 1.1.1 — account-first update
+
+See [ACCOUNT-UPDATE.md](ACCOUNT-UPDATE.md) for installation, profile, local isolation, legacy notes and account acceptance steps. The original architecture below remains in place.
+
 # Kano 1.1 — engineered release
 アイデアを形にする。はい、可能です。 — Your ideas, made possible.
 

@@ -43,7 +43,7 @@ function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.
  const template=read('pwa/sw-template.js')
  const version=crypto.createHash('sha256').update(JSON.stringify(files)+template).digest('hex').slice(0,16)
  write('sw.js',template.replace('__BUILD__',version).replace('__FILES__',JSON.stringify(files)))
- write('release.json',JSON.stringify({version:'1.1.0',build:version,files,entry:main,style},null,2)+'\n')
+ write('release.json',JSON.stringify({version:'1.1.1',build:version,files,entry:main,style},null,2)+'\n')
  // Standalone review only: not the production build, no cloud or PWA.
  const pv=await esbuild.build({...opts,define:{__KANO_PUBLIC_CONFIG__:'null'},entryPoints:['src/main.ts'],format:'iife',write:false})
  let inlineCSS=read('src/styles.css').replace(/url\(\.\.\/assets\/([^)]*\.woff)\)/g,(_,name)=>'url(data:font/woff;base64,'+fs.readFileSync(path.join(root,'assets',name)).toString('base64')+')')
@@ -56,5 +56,5 @@ function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.
  fs.writeFileSync(path.join(root,'previews/Kano-Mobile-Preview.html'),read('tools/mobile-preview-template.html').replace('APP_SOURCE',()=>esc(standalone)))
  // Do not destroy a good dist until all output is ready.
  fs.rmSync(dist,{recursive:true,force:true});fs.renameSync(tmp,dist)
- console.log('Kano 1.1 production build',version,files.length,'verified assets; public project',config?'configured':'not configured')
+ console.log('Kano 1.1.1 production build',version,files.length,'verified assets; public project',config?'configured':'not configured')
 })().catch(e=>{fs.rmSync(tmp,{recursive:true,force:true});console.error(e.message);process.exitCode=1})

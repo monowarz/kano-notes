@@ -26,12 +26,12 @@ function createDemoServer({port=8001}={}){
     const target=route.slice('/__kano_demo'.length)
     // No CORS or remote binding. Demo credentials are not accepted by Supabase.
     if(target==='/auth/v1/signup'||target==='/auth/v1/token'&&u.searchParams.get('grant_type')==='password'){
-     const {email,password}=await json(req,65536),address=String(email??'').trim().toLowerCase()
+     const {email,password,data}=await json(req,65536),address=String(email??'').trim().toLowerCase()
      if(!address.includes('@')||typeof password!=='string'||password.length<1||password.length>1024)return response(res,400,{message:'Invalid test credentials'})
      let user=accounts.get(address)
      if(target.endsWith('signup')){
       if(user||password.length<8)return response(res,400,{message:'Already registered or invalid password'})
-      const salt=crypto.randomBytes(16);user={id:crypto.randomUUID(),email:address,salt,hash:crypto.scryptSync(password,salt,32)};accounts.set(address,user)
+      const salt=crypto.randomBytes(16);user={id:crypto.randomUUID(),email:address,salt,hash:crypto.scryptSync(password,salt,32),metadata:data||{}};accounts.set(address,user)
      }else if(!user||!crypto.timingSafeEqual(crypto.scryptSync(password,user.salt,32),user.hash))return response(res,400,{message:'Invalid credentials'})
      return response(res,200,session(user))
     }
@@ -63,6 +63,12 @@ function createDemoServer({port=8001}={}){
      return response(res,200,{ok:true,note:note()})
     }
     const user=getUser(req);if(!user)return response(res,401,{message:'Authentication required'})
+    if(target==='/auth/v1/user'){
+     const user=getUser(req);if(!user)return response(res,401,{message:'Not authenticated'})
+     if(req.method==='PUT'){const {data}=await json(req,65536);user.metadata={...user.metadata,...data}}
+     if(!['GET','PUT'].includes(req.method))return response(res,405,{message:'Method not allowed'})
+     return response(res,200,{id:user.id,email:user.email,user_metadata:user.metadata||{}})
+    }
     if(target==='/auth/v1/logout'){const old=tokens.get(bearer(req));tokens.delete(bearer(req));if(old)refresh.delete(old.refresh);res.writeHead(204);return res.end()}
     if(target.startsWith('/rest/v1/rpc/kano_collab_')){
      const p=await json(req,4*MIB),method=target.split('/').pop().slice('kano_collab_'.length),all=[...memberships.values()],key='note:'+p.p_note_id,own=state(user),r=own.records.get(key),m=memberships.get(p.p_id)

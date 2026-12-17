@@ -1,3 +1,4 @@
+import {normalizeProfile,validateProfile,type KanoProfile} from './profile'
 import type {AuthRecord,CloudConfig,CloudSession,PendingPush,PullResult,PushResult,SyncTransport} from './sync-types'
 import {digest} from './sync-records'
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -75,8 +76,8 @@ export class CloudClient implements SyncTransport{
   return jsonBody(await this.request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},access,true,false,1024*1024),1024*1024)
  }
  async signIn(email:string,password:string){const data=await this.authenticate('/auth/v1/token?grant_type=password',{email,password});this.session=sessionFrom(data);await this.persist({id:'auth',config:this.config,session:this.session});return this.session}
- async signUp(email:string,password:string){
-  const data=await this.authenticate('/auth/v1/signup',{email,password})
+ async signUp(email:string,password:string,profile?:KanoProfile){
+  const data=await this.authenticate('/auth/v1/signup',{email,password,...(profile?{data:{kano_profile:validateProfile(profile)}}:{})})
   if(!data?.access_token)return null
   this.session=sessionFrom(data);await this.persist({id:'auth',config:this.config,session:this.session});return this.session
  }
@@ -99,6 +100,17 @@ export class CloudClient implements SyncTransport{
    if(error instanceof CloudError&&error.status===401){await this.refresh();return this.request(path,init,this.session!.access_token,false,allowDuplicate,max)}
    throw error
   }
+ }
+ async getProfile():Promise<KanoProfile>{
+  const user=await jsonBody(await this.authorized('/auth/v1/user',{},false,1024*1024),1024*1024)
+  if(user?.id!==this.session?.user.id)throw new CloudError('Account changed unexpectedly.','auth')
+  return normalizeProfile(user.user_metadata?.kano_profile)
+ }
+ async updateProfile(profile:KanoProfile):Promise<KanoProfile>{
+  const validated=validateProfile(profile)
+  const user=await jsonBody(await this.authorized('/auth/v1/user',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:{kano_profile:validated}})},false,1024*1024),1024*1024)
+  if(user?.id!==this.session?.user.id)throw new CloudError('Account changed unexpectedly.','auth')
+  return normalizeProfile(user.user_metadata?.kano_profile)
  }
  async signOut(){
   if(!this.session)return true
