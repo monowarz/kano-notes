@@ -1,0 +1,26 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-phase5@5.0.0 test:sync
+> node tests/sync.test-runner.cjs
+
+PASS account UI optional; no remote activity without consent
+PASS authenticated review does not upload notes or assets
+PASS first account acknowledges workspace and media
+PASS separate mobile workspace downloads note, color tag and GIF poster
+PASS mobile workspace width fits viewport
+PASS offline editing is durable and never claims synced
+PASS cold offline reload keeps account and local edit
+PASS reconnect merges independent favorite and title
+PASS mobile receives offline title
+PASS concurrent edit generates one visible conflict copy
+PASS both devices receive conflict copy
+AssertionError [ERR_ASSERTION]: lost HTTP acknowledgment retried without duplicate records
+    at check (/workspace/scratch/5e3bef75acd0/kano-phase5/tests/sync.test-runner.cjs:5:26)
+    at run (/workspace/scratch/5e3bef75acd0/kano-phase5/tests/sync.test-runner.cjs:73:3) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

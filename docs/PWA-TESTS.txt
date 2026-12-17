@@ -1,0 +1,28 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-1.0@1.0.0 test:pwa
+> node tests/pwa.test-runner.cjs
+
+PASS existing Phase 2 note migrated at the same origin
+PASS manifest has relative scope and standalone icons
+PASS service worker controls nested hosted path
+PASS install settings reflect verified offline cache
+PASS explicit cache repair restores missing offline asset
+PASS cold offline navigation loads real note and both media assets
+PASS offline tag color persists
+PASS cold offline startup makes no requests to server
+PASS offline edit durable after reload
+PASS complete backup downloads while offline
+PASS corrupt backup rejected before replacement
+PASS restore requires explicit confirmation
+PASS restored workspace includes note, original media and tag
+PASS undo last restore returns replaced state
+PASS cleanup does not remove referenced images
+PASS new release waits without replacing active app
+PASS explicit update preserves notes and media
+PASS integrity-mismatched deployment never becomes ready to apply
+PASS old active release remains available after failed update
+PASS no uncaught page errors
+PASS mobile-width separate context restores portable backup and both images
+PASS mobile restore layout fits viewport
+PWA CHECKS PASSED: 22

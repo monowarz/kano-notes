@@ -1,0 +1,39 @@
+{
+  "name": "kano-notes",
+  "private": true,
+  "version": "1.1.0",
+  "type": "commonjs",
+  "scripts": {
+    "build": "node build-core.cjs && node tools/build.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "check": "tsc --noEmit",
+    "test:browser": "node tests/browser.test-runner.cjs",
+    "dev": "npm run build && node serve.cjs",
+    "test:pwa": "node tests/pwa.test-runner.cjs",
+    "test:standalone": "node tests/standalone.test-runner.cjs",
+    "test:sync": "node tests/sync.test-runner.cjs",
+    "test:share": "node tests/share.test-runner.cjs",
+    "test:transfer": "node tests/transfer.test-runner.cjs",
+    "test:connections": "node tests/connections.test-runner.cjs",
+    "test:collaboration": "node tests/collaboration.test-runner.cjs",
+    "test:release": "node tests/release.test-runner.cjs",
+    "start": "node serve.cjs",
+    "verify": "node tools/verify-release.cjs",
+    "test:hosting": "node tests/hosting.test-runner.cjs",
+    "test:live-host": "node tests/live-host.test-runner.cjs"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "@tiptap/extension-task-list": "3.35.2",
+    "@tiptap/extension-task-item": "3.35.2",
+    "dexie": "^4.2.1"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^143.0.4",
+    "esbuild": "^0.25.0",
+    "fake-indexeddb": "^6.2.4",
+    "playwright-core": "^1.58.0",
+    "typescript": "^5.9.3"
+  }
+}

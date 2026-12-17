@@ -1,0 +1,6 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-1.0@1.0.0 test:standalone
+> node tests/standalone.test-runner.cjs
+
+PASS standalone file:// loads, saves, identifies preview mode and downloads valid .kano while entirely offline

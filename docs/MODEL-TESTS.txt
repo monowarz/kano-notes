@@ -1,0 +1,41 @@
+✔ seed headings render semantic HTML, without syntax (1.575965ms)
+✔ checklist semantics preserve state (0.305966ms)
+✔ Markdown input never injects executable HTML (0.267277ms)
+✔ quote, ordered list and code render as distinct block types (0.1686ms)
+✔ empty note starts with editable blank paragraph (0.15486ms)
+✔ nonempty list item continues; blank, whitespace and browser placeholders exit (0.1952ms)
+✔ numbered list imported with non-default start retains starting number (0.16846ms)
+✔ seed data valid and no mutable state shared (3.443853ms)
+✔ only live notes appear in All notes (0.624629ms)
+✔ inbox, creative and favorite filters (0.380506ms)
+✔ search covers content, tags, titles and spaces (0.535006ms)
+✔ capture creates in selected space and unique ID (1.275698ms)
+✔ daily note creation is idempotent within date (19.424829ms)
+✔ update retains identity and updates content (0.196893ms)
+✔ archive hides note without deleting it (0.29607ms)
+✔ trash hides archived note and restores it (0.224133ms)
+✔ sorting by title (1.626059ms)
+✔ headings map to source line IDs and excerpts are clean (0.573794ms)
+✔ draft and word count (0.162662ms)
+✔ JSON storage round trip and validation (0.297963ms)
+✔ saved tag names are unique case-insensitively and color follows tag (0.253497ms)
+✔ legacy workspace retains notes and gains tag library and preference defaults (0.245094ms)
+✔ tag names are safe keys and no duplicate case variants (0.132718ms)
+✔ new daily page registers reusable Daily tag (0.305545ms)
+✔ accent palette remains legal, contrast-aware in both modes (5.935129ms)
+✔ invalid custom accent falls back to default (0.113859ms)
+✔ tag commit creates custom colored tags, selects existing tags, and survives serialization (0.294037ms)
+✔ tag draft cancel has no side effect; commit color follows existing tag across notes (0.205797ms)
+✔ tag commit can clear all tags without losing library (0.125397ms)
+✔ content history groups a burst, undoes and redoes (0.199507ms)
+✔ content history separates commands and new typing after pause (0.083284ms)
+✔ new edit after undo invalidates redo; no-op and unrelated tags not in snapshot (0.089663ms)
+✔ history is capped to 80 undo entries (0.157524ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 177.436376

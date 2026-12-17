@@ -1,0 +1,23 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto')
+const dist=path.resolve(__dirname,'../dist'),release=JSON.parse(fs.readFileSync(path.join(dist,'release.json')))
+const hash=bytes=>'sha256-'+crypto.createHash('sha256').update(bytes).digest('base64')
+let paths=new Set
+for(const f of release.files){
+ assert(!paths.has(f.path));paths.add(f.path)
+ assert(f.path.startsWith('./')&&!f.path.includes('..'))
+ const file=path.join(dist,f.path==='./'?'index.html':f.path.slice(2))
+ assert.equal(hash(fs.readFileSync(file)),f.integrity,'Asset hash mismatch: '+f.path)
+}
+assert(paths.has('./')&&!paths.has('./index.html'),'Cache must use canonical root')
+assert(paths.has(release.entry)&&paths.has(release.style))
+for(const file of fs.readdirSync(path.join(dist,'assets')))assert(paths.has('./assets/'+file),'Missing precache asset: '+file)
+const html=fs.readFileSync(path.join(dist,'index.html'),'utf8'),sw=fs.readFileSync(path.join(dist,'sw.js'),'utf8')
+assert(html.includes('type="module"')&&html.includes('Content-Security-Policy')&&html.includes('integrity='))
+assert(!/<script(?:\s[^>]*)?>\s*[^<\s]/i.test(html),'Inline executable scripts are forbidden in hosted HTML')
+assert(sw.includes("const BUILD='"+release.build+"'"))
+assert(sw.includes('redirect:\'error\'')&&sw.includes('SHELL=SCOPE.href'))
+assert(!paths.has('./recovery.html')&&!paths.has('./recovery.js'),'Recovery must never use stale worker cache')
+assert(fs.existsSync(path.join(dist,'recovery.html'))&&fs.existsSync(path.join(dist,'_headers')))
+assert(fs.existsSync(path.join(dist,'manifest.webmanifest')))
+for(const p of paths)if(p.endsWith('.js'))assert(!/sb_secret_[A-Za-z0-9_-]{20,}/.test(fs.readFileSync(path.join(dist,p),'utf8')),'Secret-like credential detected in artifact')
+console.log('PASS release artifact:',release.build,paths.size,'canonical, hash-verified assets, external modules, SRI, recovery isolated')

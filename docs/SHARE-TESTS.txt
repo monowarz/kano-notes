@@ -1,0 +1,45 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-1.0@1.0.0 test:share
+> node tests/share.test-runner.cjs
+
+PASS local-only note has no create-link action
+PASS link has a 256-bit capability in fragment only
+PASS anonymous mobile guest sees only shared writing
+PASS guest starts without opening personal IndexedDB
+PASS mobile guest layout has no horizontal overflow
+PASS read-only link has no editing control
+PASS guest dark mode works
+PASS read mode ignores typing
+PASS read RPC returns only content, version, permission, expiry
+PASS read capability cannot write via direct RPC
+PASS other account cannot inspect owner share status
+PASS other account list excludes owner links
+PASS other account cannot revoke owner link
+PASS incorrect random token reveals nothing
+PASS rotation revokes preceding read link
+PASS revoked guest page clears displayed content
+PASS guest editing shows explicit save and draft status
+PASS disconnected guest save preserves draft and never claims success
+PASS edit link updates original note
+PASS shared rich-text formatting survives save
+PASS concurrent draft remains and no overwrite
+PASS conflicting draft can export Markdown
+PASS owner receives guest title and body via existing sync
+PASS direct guest image insertion rejected
+PASS direct guest unknown node rejected
+PASS direct guest malformed nesting rejected
+PASS lost guest save acknowledgment is idempotent
+PASS guest edit preserves private note metadata
+PASS guest capability cannot call private workspace pull
+PASS owner can manage active share from account settings
+PASS owner revocation stops reads and writes
+PASS expired capability is rejected
+PASS synced archive permanently revokes capability
+PASS text note shares before a private link is added
+PASS synced private link revokes previously public capability
+PASS private linked note cannot create public share
+PASS image note cannot create a share capability
+PASS leaving guest view restores separate personal workspace
+PASS guest requests and navigation cause no uncaught errors
+SHARE CHECKS PASSED: 39

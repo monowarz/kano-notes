@@ -1,0 +1,60 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-1.0@1.0.0 test:browser
+> node tests/browser.test-runner.cjs
+
+PASS welcome philosophy present
+PASS tour formatting interactive
+PASS tour Inbox-to-Space interactive
+PASS existing notes open read-only
+PASS legacy task lists migrate to structured task items
+PASS read-mode checklist can be checked
+PASS read-mode checklist can be unchecked repeatedly
+PASS heading Enter returns to paragraph
+PASS inline mark reset after Enter
+PASS bullet item continues
+PASS empty bullet exits list
+PASS numbered list continues
+PASS empty number exits list
+PASS checklist continues
+PASS empty checklist exits
+PASS quote Enter exits quote
+PASS code Enter exits code
+PASS editor undo preserves previous paragraph
+PASS editor redo restores text
+PASS keyboard undo
+PASS keyboard redo
+PASS undo history survives read/edit toggle
+PASS tags commit and colors
+PASS PNG inserted as local structured media
+PASS image resize preserves transparency and blob URL
+PASS GIF attachment available
+PASS GIF play control
+PASS GIF pause control
+PASS stored image download real file
+PASS remove image
+PASS undo restores removed GIF
+PASS spoofed media rejected
+PASS reload preserves document, tags and assets
+PASS media stored separately as IndexedDB blobs
+PASS Markdown export includes visible formatting and explicit media placeholders
+PASS local checkpoint recovery visible
+PASS Info opens structured heading outline
+PASS collapsed brand remains
+PASS dark theme retained
+PASS local storage shows actual image count
+PASS plain text import works
+PASS Markdown import retains structured heading and task
+PASS restore local checkpoint actually restores previous document
+PASS archive undo restores selected note
+PASS no uncaught desktop errors
+PASS multi-tab conflict never reports saved
+PASS Phase 1 workspace migration preserves formatted title and tasks
+PASS mobile library branding
+PASS mobile reader without branding
+PASS mobile bottom formatting dock
+PASS mobile viewport no horizontal page overflow
+PASS mobile title accepts durable edits
+PASS mobile Info control works
+PASS mobile preview width buttons resize actual app
+BROWSER CHECKS PASSED: 54

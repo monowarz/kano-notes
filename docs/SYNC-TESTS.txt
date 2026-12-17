@@ -1,0 +1,31 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-1.0@1.0.0 test:sync
+> node tests/sync.test-runner.cjs
+
+PASS account UI optional; no remote activity without consent
+PASS authenticated review does not upload notes or assets
+PASS first account acknowledges workspace and media
+PASS separate mobile workspace downloads note, color tag and GIF poster
+PASS mobile workspace width fits viewport
+PASS offline editing is durable and never claims synced
+PASS cold offline reload keeps account and local edit
+PASS reconnect merges independent favorite and title
+PASS mobile receives offline title
+PASS concurrent edit generates one visible conflict copy
+PASS both devices receive conflict copy
+ack diagnostic {"fault":false,"replayed":1,"applied":1,"visible":1}
+PASS lost HTTP acknowledgment retried without duplicate records
+PASS paused workspace makes no outgoing changes
+PASS resume acknowledges saved paused edits
+PASS imported batch and embedded image sync to a second device
+PASS private link navigates between imported copies on second device
+PASS sign-out retains local workspace and clears authenticated status
+PASS new account has empty cloud and waits for user consent
+PASS different authenticated account cannot see prior account notes
+PASS different account cannot download another account media
+PASS anonymous requests cannot pull private workspace
+PASS session refresh rotates persisted token and keeps identity
+PASS actual Phase 3 database upgrades in place with note and GIF intact
+PASS no uncaught page errors
+SYNC CHECKS PASSED: 24

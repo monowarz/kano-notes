@@ -1,0 +1,3 @@
+Independent Word reader verification of Kano 1.0 transfer regression
+Paragraph count: 10 Embedded images: 1
+PASS Word document opened; heading, bold runs and embedded image verified

@@ -1,0 +1,37 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-1.0@1.0.0 test:collaboration
+> node tests/collaboration.test-runner.cjs
+
+PASS account can join collaborations without uploading private workspace
+PASS uninvited authenticated account cannot read or write note
+PASS anonymous caller cannot invoke collaboration RPC
+PASS invitation uses normalized email and read-only default
+PASS pending invite does not grant note content
+PASS outsider cannot see invitations or accept guessed membership ID
+PASS outsider cannot change or delete membership
+PASS invite displays sender identity before acceptance
+PASS accepted reader sees only formatted note; no edit button
+PASS reader cannot write via direct RPC
+PASS unchanged revision returns tiny permission-checked response
+PASS collaboration exposes title/document/version/role only
+PASS private account pull is still isolated
+PASS owner role change takes effect in foreground session
+PASS shared mobile editor fits phone width
+PASS offline draft is retained on device
+PASS independent paragraphs converge on both authenticated sessions
+PASS overlap opens review with both drafts after reload
+PASS explicit use-latest resolves conflict, clears recovery draft
+PASS explicit publish-draft decision converges through CAS
+PASS stale collaborator update cannot overwrite latest version
+PASS direct editor RPC rejects media-bearing payload
+PASS lost collaborative acknowledgment does not duplicate writes
+PASS role downgrade preserves draft and disables publishing
+PASS revoked user cannot read and retains only their durable unpublished draft
+PASS revoked user can export own local draft
+PASS owner personal workspace receives collaborative edits on return to reading
+PASS reinvitation establishes a fresh membership
+PASS archive invalidates all memberships
+PASS restoring note does not silently restore collaboration
+PASS no browser runtime errors across both profiles
+COLLABORATION CHECKS PASSED: 31

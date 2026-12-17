@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.dist-building/
+previews/
+tests/generated/
+demo-validation.cjs
+.wrangler/
+.env
+.env.*
+!.env.example
+*.kano
+*.log
+__pycache__/
+.DS_Store
+docs/v1.1-test-logs/
+docs/*failure*.png

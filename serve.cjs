@@ -1,0 +1,6 @@
+const path=require('node:path'),{createStaticServer}=require('./tools/static-server.cjs')
+const dir=path.join(__dirname,'dist')
+if(!require('node:fs').existsSync(path.join(dir,'index.html')))throw Error('dist missing: run npm ci && npm run build, or use the complete release ZIP.')
+const server=createStaticServer({dir,canonical:true})
+server.on('error',e=>{console.error('Could not launch Kano on localhost:8000. Stop any previous launcher. '+e.message);process.exitCode=1})
+server.listen(8000,'127.0.0.1',()=>console.log('Kano is ready at http://localhost:8000/ (Ctrl+C to stop).'))

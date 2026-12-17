@@ -1,0 +1,69 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-phase6b@6.1.0 test:pwa
+> node tests/pwa.test-runner.cjs
+
+PASS existing Phase 2 note migrated at the same origin
+PASS manifest has relative scope and standalone icons
+PASS service worker controls nested hosted path
+PASS install settings reflect verified offline cache
+PASS explicit cache repair restores missing offline asset
+PASS cold offline navigation loads real note and both media assets
+PASS offline tag color persists
+PASS cold offline startup makes no requests to server
+PASS offline edit durable after reload
+PASS complete backup downloads while offline
+PASS corrupt backup rejected before replacement
+PASS restore requires explicit confirmation
+PASS restored workspace includes note, original media and tag
+PASS undo last restore returns replaced state
+PASS cleanup does not remove referenced images
+PASS new release waits without replacing active app
+PASS explicit update preserves notes and media
+PASS integrity-mismatched deployment never becomes ready to apply
+PASS old active release remains available after failed update
+PASS no uncaught page errors
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Backup & recovery' })[22m
+[2m    - locator resolved to <button class="secondary" data-action="backup">…</button>[22m
+[2m  - attempting click action[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not stable[22m
+[2m    - retrying click action[22m
+[2m    - waiting 20ms[22m
+[2m    2 × waiting for element to be visible, enabled and stable[22m
+[2m      - element is not stable[22m
+[2m    - retrying click action[22m
+[2m      - waiting 100ms[22m
+[2m    57 × waiting for element to be visible, enabled and stable[22m
+[2m       - element is visible, enabled and stable[22m
+[2m       - scrolling into view if needed[22m
+[2m       - done scrolling[22m
+[2m       - <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">…</svg> from <button class="secondary" data-action="collab-inbox">…</button> subtree intercepts pointer events[22m
+[2m     - retrying click action[22m
+[2m       - waiting 500ms[22m
+
+    at run (/workspace/scratch/5e3bef75acd0/kano-phase6b/tests/pwa.test-runner.cjs:97:211) {
+  log: [
+    "  - waiting for getByRole('button', { name: 'Backup & recovery' })",
+    '    - locator resolved to <button class="secondary" data-action="backup">…</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not stable',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not stable',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    57 × waiting for element to be visible, enabled and stable',
+    '       - element is visible, enabled and stable',
+    '       - scrolling into view if needed',
+    '       - done scrolling',
+    '       - <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">…</svg> from <button class="secondary" data-action="collab-inbox">…</button> subtree intercepts pointer events',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}

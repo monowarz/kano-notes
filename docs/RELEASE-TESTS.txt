@@ -1,0 +1,34 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-1.0@1.0.0 test:release
+> node tests/release.test-runner.cjs
+
+PASS Appearance at 320px: all controls fit, no overlapping bounds
+PASS Dark appearance at 320px: controls fit
+PASS reduced motion disables modal motion
+PASS closed phone drawer is excluded from keyboard navigation
+PASS Appearance at 360px: all controls fit, no overlapping bounds
+PASS Dark appearance at 360px: controls fit
+PASS Appearance at 390px: all controls fit, no overlapping bounds
+PASS Dark appearance at 390px: controls fit
+PASS backup row accessible on short mobile viewport
+PASS install experience identifies current release and offline state
+PASS Appearance at 430px: all controls fit, no overlapping bounds
+PASS Dark appearance at 430px: controls fit
+PASS Appearance at 768px: all controls fit, no overlapping bounds
+PASS Dark appearance at 768px: controls fit
+PASS Appearance at 1024px: all controls fit, no overlapping bounds
+PASS Dark appearance at 1024px: controls fit
+PASS Appearance at 1440px: all controls fit, no overlapping bounds
+PASS Dark appearance at 1440px: controls fit
+PASS appearance rerender preserves selected control focus
+PASS CSP blocks unapproved executable script while Kano still runs
+PASS 1,500+ note collection initially renders at most 81 cards
+PASS explicit pagination reaches next batch
+PASS large search shows true count, caps initial rendered results at 60
+PASS search pagination reaches next batch
+PASS search finds a note outside loaded initial batches
+PASS untrusted title is rendered as literal text
+PASS large library edit survives reload
+PASS all release profiles ran without uncaught runtime errors
+RELEASE CHECKS PASSED: 28

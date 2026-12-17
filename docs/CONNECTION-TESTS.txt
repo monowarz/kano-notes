@@ -1,0 +1,35 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-1.0@1.0.0 test:connections
+> node tests/connections.test-runner.cjs
+
+PASS link picker preserves selected words
+PASS selected words become a rich inline link, no markup syntax
+PASS link insertion is a single undo step
+PASS redo restores stable link
+PASS reader has accessible inline link
+PASS reader opens the linked note while offline
+PASS backlink appears in details automatically
+PASS backlink and explainable related suggestion are shown separately
+PASS connection map shows actual incoming edge and current note
+PASS renaming and moving target retains link and custom text
+PASS keyboard Enter navigates link
+PASS existing link opens edit/remove controls
+PASS removing a link preserves text
+PASS unlink undo restores connection
+PASS caret link inserts target title; non-linked text remains normal
+PASS typing after link does not extend link mark
+PASS cold offline reload preserves both link marks
+PASS archived link status is explicit
+PASS archived note opens read-only
+PASS trashed target is visually unavailable but link remains
+PASS trashed link never navigates to another note
+PASS restoring target revives existing link
+PASS bulk export writes portable relative note links
+PASS link-containing ZIP review is present before import
+PASS bulk import makes new IDs and preserves both isolated connection sets
+PASS no uncaught desktop errors
+PASS mobile link picker fits width and height
+PASS mobile link opens target with return affordance
+PASS mobile map fits viewport and shows backlink
+CONNECTION CHECKS PASSED: 29

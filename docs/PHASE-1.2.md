@@ -1,0 +1,15 @@
+# Kano Phase 1.2 — feedback refinement
+
+## Interaction decisions
+- Tag picker: compact, fully rounded wrapping chips sized to their labels; separate color dot and selection action. New tag custom color is accessible before Add. Save commits the draft through an explicit button and a shared submit path, including any pending typed tag. Existing colors are canonical across all notes; cancel leaves them unchanged. Tags saved feedback follows the same neutral toast as other success actions.
+- Editing: Undo/redo begin the contextual formatting dock on desktop and at the bottom of the mobile editor. They're disabled when no history exists. Per-note bounded in-memory snapshots coalesce fast typing, preserve content/title and invalidate redo on a new edit. History is not persisted across reload. Caret after a history step returns to end of affected field; production editor will use transaction history and precise selection restoration.
+- Bullets, numbers and checklists continue on nonempty Enter. Enter on an empty item removes it and inserts a normal paragraph, retaining any following list items. Heading/quote/code and inline format reset remain the previous contract. Hardware keydown and cancelable insertParagraph beforeinput share the implementation.
+- Note details uses Info. Desktop focus mode hides the details affordance. Mobile already has a single-pane reader, so the redundant focus shortcut is hidden in ordinary mobile reading/editing. Keep branding in the collection header when sidebar is collapsed, in the desktop focus header, and on mobile library; leave the phone reader/editor brand-free.
+- Welcome tour philosophy: アイデアを形にする。はい、可能です。 / Aidea o katachi ni suru. Hai, kanō desu. Six steps, demo heading, interactive move from Inbox to Creative, Today example, portable files and appearance preferences. Branded diagram components use the existing logo and icons only. Manual Markdown transfer works with AI-produced .md files; no direct AI integration today.
+- Export and import share the neutral notification treatment. Export toast says export started because the browser controls download completion and its native download UI.
+- Import supports .md/.markdown/.txt files up to 1 MiB. Word support not implemented. Basic Markdown is supported; full fidelity, rich media and DOCX belong to Phase 5.
+- Same storage key as Phase 1.1. Standalone file origins may have separate storage; export important notes first.
+- Phone preview is a real narrow iframe layout with 360/390/430 width presets, not simulation of a specific phone or native keyboard.
+
+## Remaining phases
+The existing roadmap remains: structured production editor and attachment architecture in Phase 2; local-first persistent storage, installable cross-platform PWA, backup/recovery and platform validation in Phase 3; real sync/authentication in Phase 4; reliable formatted DOCX/Markdown portability in Phase 5; explicit sharing permissions and collaboration in Phase 6. Free-tier limits and native distribution fees remain constraints. No cloud sync, collaboration, native app or Word feature is represented as already working.

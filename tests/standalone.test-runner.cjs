@@ -1,0 +1,21 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),{pathToFileURL}=require('node:url')
+;(async()=>{
+ const binary=process.env.KANO_CHROMIUM||await (await import('@sparticuz/chromium')).default.executablePath()
+ const browser=await chromium.launch({executablePath:binary,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ try{
+  const context=await browser.newContext({offline:true,acceptDownloads:true,viewport:{width:1280,height:800}})
+  const page=await context.newPage(),failures=[];page.on('pageerror',e=>failures.push(e.message))
+  await page.goto(pathToFileURL(path.resolve(__dirname,'../previews','Kano-Preview.html')).href)
+  await page.getByRole('button',{name:'Skip tour'}).click()
+  await page.locator('#save-status').getByText('Saved locally',{exact:true}).waitFor()
+  await page.getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:'Install & offline',exact:true}).click()
+  assert(await page.getByText('Preview mode',{exact:true}).isVisible())
+  await page.getByRole('dialog',{name:'Install & offline'}).getByRole('button',{name:'Settings',exact:true}).click()
+  await page.getByRole('dialog',{name:'Appearance settings'}).getByRole('button',{name:'Backup & recovery',exact:true}).click()
+  const [dl]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:/Create a backup/}).click()])
+  assert.equal(fs.readFileSync(await dl.path()).subarray(0,8).toString(),'KANO3B01')
+  assert.equal(failures.length,0)
+  console.log('PASS standalone file:// loads, saves, identifies preview mode and downloads valid .kano while entirely offline')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

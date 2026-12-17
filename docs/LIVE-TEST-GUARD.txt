@@ -1,0 +1,1 @@
+Live release check failed: Set KANO_ALLOW_LIVE_TEST=YES only for THREE EMPTY disposable accounts.

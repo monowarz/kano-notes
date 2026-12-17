@@ -1,0 +1,8 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),{publicConfig}=require('../tools/public-config.cjs')
+const u='https://test-project.supabase.co',key='sb_publishable_1234567890abcdefghijkl',env=(url=u,k=key)=>({KANO_SUPABASE_URL:url,KANO_SUPABASE_PUBLIC_KEY:k})
+test('No provider settings keeps app local/manual',()=>assert.equal(publicConfig({}),null))
+test('Public project address and publishable key are normalized',()=>assert.deepEqual(publicConfig(env(u+'/',' '+key+' ')),{url:u,key}))
+test('Missing half of cloud configuration fails the build',()=>assert.throws(()=>publicConfig(env(u,'')),/both/))
+test('Non-Supabase, credential-bearing, path and insecure URLs are rejected',()=>{for(const v of ['http://test-project.supabase.co','https://test-project.supabase.co.evil.example','https://user:pw@test-project.supabase.co','https://test-project.supabase.co/path','https://test-project.supabase.co/?x=1'])assert.throws(()=>publicConfig(env(v)),/Invalid/)})
+test('Admin and secret keys never enter a production bundle',()=>{for(const v of ['sb_secret_12345678901234567890','x.'+Buffer.from(JSON.stringify({role:'service_role'})).toString('base64url')+'.x','arbitrary-password'])assert.throws(()=>publicConfig(env(u,v)),/publishable/)})
+test('Legacy anon key is accepted by role, not arbitrary JWTs',()=>{const k='x.'+Buffer.from(JSON.stringify({role:'anon'})).toString('base64url')+'.x';assert.deepEqual(publicConfig(env(u,k)),{url:u,key:k})})

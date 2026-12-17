@@ -1,0 +1,29 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-1.0@1.0.0 test:transfer
+> node tests/transfer.test-runner.cjs
+
+PASS real compressed Word file produces review with title and table warning
+PASS review has not mutated notes before confirmation
+PASS Word headings and styled text imported offline
+PASS Word list styles and table text imported
+PASS embedded Word image is a local asset
+PASS Word export downloads offline
+PASS export includes media and numbering XML
+PASS exported Word document reimports as new copy
+PASS identical Word media deduplicates
+PASS Markdown ZIP retains original stored PNG bytes
+PASS Markdown ZIP uses relative local image reference
+PASS cancel package review leaves library unchanged
+PASS independent ZIP imports both notes in one operation
+PASS relative ZIP image and checked task render
+PASS corrupt file in batch rejects entire batch
+PASS unsafe ZIP pathname rejected without creating notes
+PASS simple Markdown creates its tag
+PASS bulk Markdown export includes all notes in selected scope and tag metadata
+PASS bulk Word export generates one Word file per selected note
+PASS offline reload retains imported notes
+PASS no uncaught transfer runtime errors
+PASS mobile import review is inside viewport
+PASS mobile Word and ZIP actions accessible
+TRANSFER CHECKS PASSED: 23

@@ -1,0 +1,3 @@
+PASS extracted prebuilt demo auth, collaboration endpoint, manifest, CSP and service worker (no node_modules)
+PASS extracted Python local launcher and response security headers (no packages)
+PASS ZIP CRC, both standalone previews, manifest, all six precached asset hashes, and combined SQL files
