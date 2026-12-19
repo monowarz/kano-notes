@@ -40,6 +40,7 @@ function errorFrom(status:number,data:unknown,auth=false){
  const d=data as Record<string,unknown>|null,code=String(d?.code??d?.error_code??d?.error??''),message=String(d?.message??d?.msg??d?.error_description??'')
  if(status===401||code==='PGRST301'||code==='invalid_grant')return new CloudError(auth?'Sign-in expired or was rejected. Check credentials and sign in again.':'Your session expired. Sign in again; local notes are safe.','auth',status)
  if(status===402||status===413||/quota|limit reached|exceeds.*limit|cloud.*limit/i.test(message))return new CloudError('Cloud storage or service quota reached. Local notes are still saved.','limit',status)
+ if(status===400&&/Deleted record cannot be restored|Deleted records cannot be restored/i.test(message))return new CloudError('A deleted note or space cannot be restored by a stale device.','deleted-record',status)
  if(status===429)return new CloudError('Too many requests. Wait and try again.','rate',status)
  if(status===403)return new CloudError('Cloud access denied. Check authentication and project policies.','permission',status)
  if(status===404||code==='PGRST202'||code==='42883')return new CloudError('Kano sync endpoints are missing. Run the supplied SQL setup in your Supabase project.','setup',status)

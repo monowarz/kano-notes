@@ -30,7 +30,7 @@ export function mountWorkspace(managed=null) {
  function applySettings(){
  const s=store.settings,root=document.documentElement,dark=s.appearance==='system'?media.matches:s.appearance==='dark';root.dataset.theme=dark?'dark':'light';root.dataset.font=s.font;root.style.setProperty('--editor-size',Math.min(21,Math.max(14,Number(s.size)||16))+'px');
  const c=M.deriveAccent(s.accent,dark);for(const [key,value] of Object.entries({'--primary':c.primary,'--on-primary':c.on,'--accent':c.accent,'--accent-strong':c.strong}))root.style.setProperty(key,value);
- document.querySelector('meta[name=theme-color]').content=dark?'#121715':'#F6F5F1';
+ document.querySelector('meta[name=theme-color]').content=dark?'#141414':'#F5F0E7';
  }
 
  media.addEventListener?.('change',applySettings);
@@ -69,22 +69,65 @@ export function mountWorkspace(managed=null) {
  function viewName(){return view.startsWith('space:')?M.spaceById(store,view.slice(6)).name:[...nav,...additional].find(x=>x.value===view)?.name||'All notes'}
  function refreshShell(){const phone=innerWidth<=760;$('sidebar').inert=phone?!drawer:sidebarCollapsed; $('collection').inert=phone&&(mobileEditor||drawer);$('main-content').inert=phone&&(!mobileEditor||drawer);app.classList.toggle('sidebar-collapsed',sidebarCollapsed);app.classList.toggle('focus-mode',focusMode);app.classList.toggle('mobile-editor',mobileEditor);app.classList.toggle('drawer-open',drawer);$('inspector').hidden=!inspectorOpen||focusMode;document.querySelector('.collapse-btn').setAttribute('aria-label',drawer?'Close menu':'Collapse sidebar');document.querySelectorAll('.mobile-nav [data-action=view]').forEach(b=>{b.classList.toggle('active',b.dataset.value===view);if(b.dataset.value===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
  function renderNav(){
-  const counts={all:0,inbox:0,favorites:0,archive:0,trash:0};for(const n of store.notes){if(n.trashed)counts.trash++;else if(n.archived)counts.archive++;else{counts.all++;if(n.space==='inbox')counts.inbox++;if(n.favorite)counts.favorites++}}
+  const counts={all:0,inbox:0,favorites:0,archive:0,trash:0};for(const n of store.notes){if(n.deleted)continue;if(n.trashed)counts.trash++;else if(n.archived)counts.archive++;else{counts.all++;if(n.space==='inbox')counts.inbox++;if(n.favorite)counts.favorites++}}
   $('primary-nav').innerHTML=nav.map(x=>navItem(x,counts[x.value]??null)).join('');
-  $('space-nav').innerHTML=store.spaces.map(s=>navItem({value:'space:'+s.id,name:s.name,color:s.color},null)).join('');
+  $('space-nav').innerHTML=M.liveSpaces(store).map(s=>navItem({value:'space:'+s.id,name:s.name,color:s.color},null)).join('');
   $('secondary-nav').innerHTML=additional.map(x=>navItem(x,counts[x.value])).join('');
   hydrate($('sidebar'));refreshShell();
  }
  const LIST_BATCH=80;let listLimit=LIST_BATCH,listView=null;
+ const tagFilters=new Set(),multiIds=new Set();let selecting=false,press=null,ignoreCardClickUntil=0,ignoreCardId=null,pendingDelete=[],pendingSpace=null;
+ const visibleNotes=()=>M.filtered(store,view).filter(n=>[...tagFilters].every(k=>n.tags.some(t=>M.tagKey(t)===k)));
+ const clearSelection=()=>{selecting=false;multiIds.clear()};
+ const emptyDrawing='<svg class="empty-doodle" aria-hidden="true" width="186" height="106" viewBox="0 0 186 106" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="137" cy="27" r="13"/><path d="M89 25q7-5 14 0m-38 9q6-4 12 0M9 82q28-28 59-16 21 9 44 13 25 4 65-16M9 89q37-12 76 0t91-3M37 72V43q0-5 4-5t4 5v10h5q5 0 5-6v-4m-10 22h-9m92 24 9-4m-95 12 13-2"/></svg>';
+ const emptyState=()=>'<div class="empty-state">'+emptyDrawing+'<h2>It\'s empty here...</h2><button class="primary empty-cta" data-action="new">What\'s on your mind?</button></div>';
+ const quoteState='<div class="empty-quotes">'+[
+ ["Don’t bury your thoughts, put your vision to reality.","Bob Marley"],
+ ["Keep your face always toward the sunshine—and shadows will fall behind you.","Walt Whitman"],
+ ["To find yourself, think for yourself.","Socrates"]
+ ].map(([q,a])=>'<blockquote>“'+escape(q)+'”<cite>— '+escape(a)+'</cite></blockquote>').join('')+'</div>';
+ function updateFilter(){clearSelection();listLimit=LIST_BATCH;if(!visibleNotes().some(n=>n.id===selected)){selected=visibleNotes()[0]?.id||null;mobileEditor=false;mode='read'}renderAll()}
+ function filterModal(){
+  const tags=[...new Map(M.filtered(store,view).flatMap(n=>n.tags.map(t=>[M.tagKey(t),M.tagInfo(store,t)]))).values()];
+  openModal(modalHead('Filter by tags')+'<div class="modal-body"><div class="tag-options filter-options">'+(tags.length?tags.map(t=>'<button class="chip color-chip" style="--tag-color:'+escape(t.color)+'" aria-pressed="'+tagFilters.has(t.key)+'" data-action="filter-toggle" data-value="'+escape(t.key)+'"><span class="tag-mark"></span>'+escape(t.name)+(tagFilters.has(t.key)?' '+icon('Check'):'')+'</button>').join(''):'<p class="modal-copy">No tags in this collection yet.</p>')+'</div><div class="modal-actions"><button class="secondary" data-action="filter-clear">Clear filters</button><button class="primary" data-action="close-modal">Done</button></div></div>','Filter by tags')
+ }
+ function toggleCard(id){if(!visibleNotes().some(n=>n.id===id))return;selecting=true;if(multiIds.has(id))multiIds.delete(id);else multiIds.add(id);renderList()}
+ function bulkBar(){
+  const all=visibleNotes(),allowed=new Set(all.map(n=>n.id));for(const id of multiIds)if(!allowed.has(id))multiIds.delete(id);
+  const bar=$('bulk-bar');bar.hidden=!selecting;
+  if(!selecting)return;
+  bar.innerHTML='<div class="bulk-heading"><strong>'+multiIds.size+' selected</strong><button class="secondary bulk-all" data-action="select-all">'+(all.length&&multiIds.size===all.length?'Deselect all':'Select all')+'</button>'+iconButton('X','Cancel selection','selection-cancel')+'</div><div class="bulk-actions">'+(view==='trash'?'<button class="secondary" data-action="bulk-restore">'+icon('RotateCcw')+' Restore</button><button class="secondary danger-text" data-action="bulk-delete">'+icon('Trash2')+' Delete permanently</button>':view==='archive'?'<button class="secondary" data-action="bulk-restore">'+icon('RotateCcw')+' Restore</button><button class="secondary danger-text" data-action="bulk-trash">'+icon('Trash2')+' Trash</button>':'<button class="secondary" data-action="bulk-move">'+icon('Folder')+' Move</button><button class="secondary" data-action="bulk-favorite">'+icon('Star')+' Favorite</button><button class="secondary" data-action="bulk-archive">'+icon('Archive')+' Archive</button><button class="secondary danger-text" data-action="bulk-trash">'+icon('Trash2')+' Trash</button>')+'</div>';
+  bar.querySelectorAll('.bulk-actions button').forEach(b=>b.disabled=!multiIds.size);hydrate(bar)
+ }
+ function bulkUpdate(patch,label){
+  const notes=[...multiIds].map(id=>M.byId(store,id)).filter(Boolean);if(!notes.length)return;
+  const prior=notes.map(n=>[n,{...n}]);notes.forEach(n=>M.update(n,patch));clearSelection();
+  if(!visibleNotes().some(n=>n.id===selected)){selected=visibleNotes()[0]?.id||null;mobileEditor=false;mode='read'}
+  save();renderAll();notify(notes.length+' '+(notes.length===1?'note':'notes')+' '+label,()=>{for(const [n,old] of prior)if(!n.deleted&&M.byId(store,n.id)===n)Object.assign(n,old);save();renderAll()})
+ }
+ function askDelete(ids){pendingDelete=ids.filter(id=>M.byId(store,id)?.trashed);if(!pendingDelete.length)return;const count=pendingDelete.length;confirmAction('Delete permanently','<p class="modal-copy">Permanently delete '+count+' '+(count===1?'note':'notes')+' from your library and synced devices? This cannot be undone in Trash. Existing exported backups and stored media may still exist.</p>','delete-confirm','Delete permanently','close-modal')}
+ function deleteNotes(){
+  const ids=pendingDelete;pendingDelete=[];let count=0;
+  for(const id of ids){const n=M.byId(store,id);if(!n?.trashed)continue;const {created}=n;for(const k of Object.keys(n))delete n[k];Object.assign(n,{id,created,updated:new Date().toISOString(),title:'',body:'',plain:'',document:C.emptyDocument(),space:'inbox',tags:[],favorite:false,archived:false,trashed:true,daily:null,deleted:true});sessions.get(id)?.destroy();sessions.delete(id);histories.delete(id);editTargets.delete(id);count++}
+  clearSelection();closeModal();if(!M.byId(store,selected)){selected=visibleNotes()[0]?.id||null;mobileEditor=false;mode='read'}save();renderAll();notify(count+' '+(count===1?'note':'notes')+' permanently deleted')
+ }
+ function askSpaceDelete(){const space=M.liveSpaces(store).find(s=>'space:'+s.id===view);if(!space)return;pendingSpace=space.id;const count=store.notes.filter(n=>!n.deleted&&n.space===space.id&&!n.trashed).length;
+  openModal(modalHead('Delete '+space.name+'?')+'<div class="modal-body"><p class="modal-copy">Also move the '+count+' '+(count===1?'note':'notes')+' in this space to Trash?</p><p class="modal-copy">Choose No to keep the notes in your library and move them to Inbox.</p><div class="space-delete-options"><button class="primary" data-action="space-delete-keep">No, keep my notes</button><button class="secondary danger-text" data-action="space-delete-trash">Yes, move notes to Trash</button><button class="secondary" data-action="close-modal">Cancel</button></div></div>','Delete space');modal.querySelector('[data-action=space-delete-keep]')?.focus()
+ }
+ function deleteSpace(trash){const space=M.liveSpaces(store).find(s=>s.id===pendingSpace);pendingSpace=null;if(!space)return;
+  for(const n of store.notes)if(!n.deleted&&n.space===space.id)M.update(n,{space:'inbox',...(trash&&!n.trashed?{trashed:true}:{})});Object.assign(space,{name:'Deleted space',color:'#808080',deleted:true});closeModal();switchView('all');save();notify(trash?'Space deleted. Notes moved to Trash.':'Space deleted. Notes kept in Inbox.')
+ }
+
  function renderList(){
   if(listView!==view){listView=view;listLimit=LIST_BATCH}
-  const all=M.filtered(store,view),grouped=view==='all'||view.startsWith('space:'),ordered=grouped?[...all.filter(n=>n.favorite),...all.filter(n=>!n.favorite)]:all;
+  const all=visibleNotes(),grouped=view==='all'||view.startsWith('space:'),ordered=grouped?[...all.filter(n=>n.favorite),...all.filter(n=>!n.favorite)]:all;
   const notes=ordered.slice(0,listLimit),current=all.find(n=>n.id===selected);if(current&&!notes.some(n=>n.id===selected))notes.push(current);
   const list=$('note-list'), cards=store.settings.layout==='grid';list.classList.toggle('grid-mode',cards);list.classList.toggle('compact',!cards&&innerWidth<950&&innerWidth>760);
   $('collection-title').textContent=viewName();$('collection-kicker').textContent=view.startsWith('space:')?'Space':view==='today'?'One note for each day':'Your library';
-  $('note-count').textContent=all.length+(all.length===1?' note':' notes');$('layout-btn').setAttribute('aria-label',cards?'Switch to list view':'Switch to grid view');$('layout-btn').innerHTML=icon(cards?'LayoutList':'LayoutGrid');
-  const card=n=>{const s=M.spaceById(store,n.space);return '<button class="note-card '+(n.id===selected?'selected':'')+'" data-action="open" data-id="'+escape(n.id)+'" aria-label="'+escape(M.title(n))+'" aria-pressed="'+(n.id===selected)+'"><strong class="note-title">'+escape(M.title(n))+'</strong><span class="preview">'+escape(M.excerpt(n))+'</span><span class="note-meta"><span class="space-dot" style="color:'+escape(s.color)+'"></span><span class="meta-space">'+escape(s.name)+'</span>'+(n.favorite?icon('Star'):'')+'<span class="note-date">'+escape(M.formatDate(n.updated))+'</span></span></button>'};
-  if(!notes.length){const message=view==='trash'?'Deleted notes will appear here.':view==='archive'?'Archived notes will appear here.':view==='favorites'?'Star your important notes to find them here.':'Your next thought starts here.';list.innerHTML='<div class="empty-list">'+icon(view==='favorites'?'Star':view==='trash'?'Trash2':view==='archive'?'Archive':'NotebookPen')+'<strong>No notes yet</strong><p>'+message+'</p>'+(!['trash','archive','favorites'].includes(view)?'<button class="secondary" data-action="new">Create a note</button>':'')+'</div>'}
+  $('note-count').textContent=all.length+(all.length===1?' note':' notes');$('space-options').hidden=!view.startsWith('space:');$('filter-btn').setAttribute('aria-pressed',String(tagFilters.size>0));$('select-btn').setAttribute('aria-pressed',String(selecting));$('select-btn').disabled=!all.length&&!selecting;const chips=$('filter-chips');chips.hidden=!tagFilters.size;chips.innerHTML=[...tagFilters].map(k=>{const t=store.tagLibrary.find(t=>t.key===k);return '<button class="chip color-chip" style="--tag-color:'+escape(t?.color||'#808080')+'" data-action="filter-remove" data-value="'+escape(k)+'">'+escape(t?.name||k)+' '+icon('X')+'</button>'}).join('');hydrate(chips);bulkBar();list.classList.toggle('selecting',selecting);$('layout-btn').setAttribute('aria-label',cards?'Switch to list view':'Switch to grid view');$('layout-btn').innerHTML=icon(cards?'LayoutList':'LayoutGrid');
+  const card=n=>{const s=M.spaceById(store,n.space),pressed=selecting?multiIds.has(n.id):n.id===selected;return '<button class="note-card '+(pressed?'selected':'')+'" data-action="open" data-id="'+escape(n.id)+'" aria-label="'+escape(M.title(n))+'" aria-pressed="'+pressed+'">'+(selecting?'<span class="selection-check">'+icon(pressed?'CheckCircle2':'Square')+'</span>':'')+'<strong class="note-title">'+escape(M.title(n))+'</strong><span class="preview">'+escape(M.excerpt(n))+'</span><span class="note-meta"><span class="space-dot" style="color:'+escape(s.color)+'"></span><span class="meta-space">'+escape(s.name)+'</span>'+(n.favorite?icon('Star'):'')+'<span class="note-date">'+escape(M.formatDate(n.updated))+'</span></span></button>'};
+  if(!notes.length){list.innerHTML=tagFilters.size?'<div class="empty-list filtered-empty"><strong>No matching notes</strong><button class="secondary" data-action="filter-clear">Clear filters</button></div>':'<div class="collection-empty">'+quoteState+emptyState()+'</div>'}
+
   else if(view==='all'||view.startsWith('space:')){const pinned=notes.filter(n=>n.favorite),rest=notes.filter(n=>!n.favorite);list.innerHTML=(pinned.length?'<div class="list-label">'+icon('Star')+' Favorites</div>'+pinned.map(card).join(''):'')+(rest.length?'<div class="list-label">'+(pinned.length?'Recent':'Notes')+'</div>'+rest.map(card).join(''):'')}
   else list.innerHTML=notes.map(card).join('');
   if(ordered.length>listLimit)list.insertAdjacentHTML('beforeend','<button class="secondary show-more-notes" data-action="show-more-notes">Show more notes <span>('+Math.min(listLimit,ordered.length)+' of '+ordered.length+')</span></button>');
@@ -99,7 +142,7 @@ export function mountWorkspace(managed=null) {
   if(!dock.hidden){dock.innerHTML='<div class="editor-bar" role="toolbar" aria-label="Text formatting">'+iconButton('Undo2','Undo edit (Ctrl or ⌘ Z)','edit-undo')+iconButton('Redo2','Redo edit (Ctrl or ⌘ Shift Z)','edit-redo')+'<span class="sep" aria-hidden="true"></span>'+iconButton('ImagePlus','Insert image or GIF','attachment')+iconButton('Link2','Link a note','note-link')+'<span class="sep" aria-hidden="true"></span>'+formats.map(([ico,label,action])=>iconButton(ico,label,'format','data-value="'+action+'" aria-pressed="false"')).join('')+'</div>';hydrate(dock);refreshHistoryControls()}
   if(!n){$('toolbar-actions').innerHTML=iconButton('Settings2','Appearance and settings','settings');hydrate($('toolbar-actions'));hydrate($('breadcrumb'));return}
   const readOnly=n.archived||n.trashed;
-  $('toolbar-actions').innerHTML=(readOnly?'<button class="secondary" data-action="restore">Restore</button>':iconButton('Star',n.favorite?'Remove from favorites':'Add to favorites','favorite','aria-pressed="'+n.favorite+'"'))+iconButton('Share2','Share note','share')+iconButton('Info',inspectorOpen?'Close note details':'Open note details','inspector','aria-pressed="'+inspectorOpen+'"')+iconButton(focusMode?'Minimize2':'Maximize2',focusMode?'Exit focus mode':'Focus mode','focus','aria-pressed="'+focusMode+'"')+iconButton('Ellipsis','Note actions','more','aria-expanded="false"');
+  $('toolbar-actions').innerHTML=(readOnly?'<button class="secondary" data-action="restore">Restore</button>'+(n.trashed?iconButton('Trash2','Delete permanently','delete-one'):''):iconButton('Star',n.favorite?'Remove from favorites':'Add to favorites','favorite','aria-pressed="'+n.favorite+'"'))+iconButton('Share2','Share note','share')+iconButton('Info',inspectorOpen?'Close note details':'Open note details','inspector','aria-pressed="'+inspectorOpen+'"')+iconButton(focusMode?'Minimize2':'Maximize2',focusMode?'Exit focus mode':'Focus mode','focus','aria-pressed="'+focusMode+'"')+iconButton('Ellipsis','Note actions','more','aria-expanded="false"');
   hydrate($('toolbar-actions'));hydrate($('breadcrumb'));
  }
  const formats=[['Pilcrow','Normal paragraph','paragraph'],['Heading2','Heading','heading'],['Bold','Bold','bold'],['Italic','Italic','italic'],['Underline','Underline','underline'],['Strikethrough','Strikethrough','strike'],['Quote','Quote','quote'],['List','Bulleted list','list'],['ListOrdered','Numbered list','ordered'],['ListChecks','Checklist','check'],['Code2','Code block','code']];
@@ -121,7 +164,8 @@ export function mountWorkspace(managed=null) {
  }
  function renderDocument(preserve=false){
   const n=activeNote();if(n&&(n.archived||n.trashed))mode='read';
-  if(!n){renderToolbar(null);doc.className='empty-document';doc.innerHTML='<div class="empty-icon">'+icon('NotebookPen')+'</div><h2>Your thoughts belong here.</h2><p>Create a note or choose one from the library whenever you are ready.</p><button class="primary" data-action="new">'+icon('Plus')+'New note</button>';$('reading-stats').textContent='';hydrate(doc);renderInspector();return}
+  if(!n){renderToolbar(null);doc.className='empty-document';doc.innerHTML=tagFilters.size?'<div class="empty-state"><h2>No matching notes</h2><button class="secondary" data-action="filter-clear">Clear filters</button></div>':emptyState();$('reading-stats').textContent='';hydrate(doc);renderInspector();return}
+
   const s=M.spaceById(store,n.space),editing=mode==='edit';
   const session=sessionFor(n);
   doc.className='document';doc.innerHTML='<div class="document-heading">'+(linkTrail.length?'<button class="link-return" data-action="connection-back">'+icon('ChevronLeft')+'<span>Back to '+escape(M.title(M.byId(store,linkTrail.at(-1).id)||{title:'previous note'}))+'</span></button>':'')+'<div class="doc-kicker"><span class="space-dot"></span>'+escape(n.daily?'Today’s note':s.name)+'</div>'+
@@ -144,11 +188,11 @@ export function mountWorkspace(managed=null) {
    p.innerHTML='<div class="inspector-title">Note details'+iconButton('ChevronRight','Close note details','inspector')+'</div>'+(!n?'<p>No note selected.</p>':'<div class="inspect-group"><h3>Information</h3><div class="inspect-row"><span>Created</span><span>'+escape(M.formatDate(n.created,'full'))+'</span></div><div class="inspect-row"><span>Space</span><span>'+escape(M.spaceById(store,n.space).name)+'</span></div><div class="inspect-row"><span>Words</span><span>'+M.words(n)+'</span></div></div><div class="inspect-group"><h3>Outline</h3>'+(headings.length?headings.map((h,i)=>'<button data-action="heading" data-id="'+'kano-heading-'+i+'">'+icon('AlignLeft')+escape(h.text)+'</button>').join(''):'<p>Headings will appear here.</p>')+'</div><div class="inspect-group"><h3>Tags</h3>'+(n.tags.length?n.tags.map(t=>'<button data-action="tag-search" data-value="'+escape(t)+'">'+icon('Hash')+escape(t)+'</button>').join(''):'<p>No tags added.</p>')+'</div>'+inspectorConnections(n));
    hydrate(p)
  }
- function renderAll(){renderNav();renderList();renderDocument();refreshShell()}
- function selectNote(id,edit=false,keepTrail=false){const n=M.byId(store,id);if(!n)return;if(!keepTrail)linkTrail=[];void flushSave();const h=histories.get(selected);if(h)h.kind=null;selected=id;store.lastId=id;mode=edit?'edit':'read';mobileEditor=true;drawer=false;save();renderAll();
+ function renderAll(){renderNav();renderList();renderDocument();refreshShell();updateViewport()}
+ function selectNote(id,edit=false,keepTrail=false){clearSelection();const n=M.byId(store,id);if(!n)return;if(!keepTrail)linkTrail=[];void flushSave();const h=histories.get(selected);if(h)h.kind=null;selected=id;store.lastId=id;mode=edit?'edit':'read';mobileEditor=true;drawer=false;save();renderAll();
   if(edit){if(n.title)currentSession()?.focus('end');else{const t=$('note-title');t?.focus({preventScroll:true});if(t)E.caret(t,true)}}}
- function switchView(v){linkTrail=[];void flushSave();view=v;drawer=false;mobileEditor=v==='today';focusMode=false;inspectorOpen=false;mode='read';if(v==='today'){const n=M.daily(store);migrate(n);selected=n.id;store.lastId=n.id;save()}else if(!M.filtered(store,v).some(n=>n.id===selected)){selected=M.filtered(store,v)[0]?.id||null}renderAll()}
- function newNote(){if(view==='today'){const n=M.daily(store);migrate(n);save();selectNote(n.id,true);return}const space=view.startsWith('space:')?view.slice(6):'inbox';if(!view.startsWith('space:')&&view!=='inbox')view='all';const n=M.create(store,space,{document:C.emptyDocument(),plain:''});focusMode=false;save();selectNote(n.id,true)}
+ function switchView(v){clearSelection();tagFilters.clear();linkTrail=[];void flushSave();view=v;drawer=false;mobileEditor=v==='today';focusMode=false;inspectorOpen=false;mode='read';if(v==='today'){const n=M.daily(store);migrate(n);selected=n.id;store.lastId=n.id;save()}else if(!M.filtered(store,v).some(n=>n.id===selected)){selected=M.filtered(store,v)[0]?.id||null}renderAll()}
+ function newNote(){clearSelection();tagFilters.clear();if(view==='today'){const n=M.daily(store);migrate(n);save();selectNote(n.id,true);return}const space=view.startsWith('space:')?view.slice(6):'inbox';if(!view.startsWith('space:')&&view!=='inbox')view='all';const n=M.create(store,space,{document:C.emptyDocument(),plain:''});focusMode=false;save();selectNote(n.id,true)}
  function setMode(m){const n=activeNote();if(!n||n.trashed||n.archived)return;const h=histories.get(n.id);if(h)h.kind=null;mode=m;renderDocument(true);if(m==='edit'){if(!n.title){const target=$('note-title');target?.focus({preventScroll:true});if(target)E.caret(target,true)}else currentSession()?.focus()}else{void flushSave();if(cloudPhase==='waiting')cloudSchedule(10)}}
  function refreshHistoryControls(){
   const session=currentSession(),h=histories.get(selected),title=editTargets.get(selected)==='title';
@@ -203,7 +247,7 @@ export function mountWorkspace(managed=null) {
   if(!target||target.trashed){notify(target?'This linked note is in Trash. Restore it to open the link.':'This linked note isn’t in this workspace.',null,'error');return}
   if(id===selected){notify('You’re already in this note');return}
   if(source){linkTrail.push({id:source.id,view,scroll:$('document-scroll').scrollTop,focus:focusMode,inspector:inspectorOpen});if(linkTrail.length>40)linkTrail.shift()}
-  closeModal();closePopover();view=routeView(target);selectNote(id,false,true)
+  closeModal();closePopover();tagFilters.clear();view=routeView(target);selectNote(id,false,true)
  }
  function returnConnected(){
   let entry;while(linkTrail.length){const item=linkTrail.pop();if(M.byId(store,item.id)){entry=item;break}}
@@ -278,7 +322,7 @@ export function mountWorkspace(managed=null) {
  function appearanceModal(){const s=store.settings;
  const swatches=M.accentOptions.map(([name,color])=>'<button class="accent-choice '+(s.accent.toLowerCase()===color?'active':'')+'" data-action="accent" data-value="'+color+'" title="'+escape(name)+'" aria-label="'+escape(name)+' accent" aria-pressed="'+(s.accent.toLowerCase()===color)+'"><span style="background:'+color+'"></span></button>').join('');
  const tool=(ico,label,action)=>'<button class="settings-tool" data-action="'+action+'">'+icon(ico)+'<span>'+escape(label)+'</span>'+icon('ChevronRight')+'</button>';
- openModal(modalHead('Appearance')+'<div class="modal-body appearance-body"><section class="appearance-section" aria-label="Theme"><h3>Theme</h3><div class="theme-options">'+[['light','Sun','Light'],['dark','Moon','Dark'],['system','Monitor','System']].map(([key,ico,label])=>'<button class="theme-option '+(s.appearance===key?'active':'')+'" data-action="theme" data-value="'+key+'" aria-pressed="'+(s.appearance===key)+'">'+icon(ico)+'<span>'+label+'</span></button>').join('')+'</div></section><section class="appearance-section" aria-label="Accent color"><h3>Accent color</h3><div class="accent-palette">'+swatches+'<label class="custom-accent" title="Choose any accent color">'+icon('Palette')+'<input id="accent-color" aria-label="Custom accent color" type="color" value="'+escape(s.accent)+'"></label></div><p class="modal-copy">Your accent adapts to light and dark themes.</p></section><section class="appearance-section" aria-label="Typography"><h3>Writing style</h3><div class="appearance-type"><div class="font-options" role="group" aria-label="Writing typeface"><button class="'+(s.font==='sans'?'active':'')+'" data-action="font" data-value="sans" aria-pressed="'+(s.font==='sans')+'"><span class="type-example sans">Aa</span><span>Sans</span></button><button class="'+(s.font==='serif'?'active':'')+'" data-action="font" data-value="serif" aria-pressed="'+(s.font==='serif')+'"><span class="type-example serif">Aa</span><span>Serif</span></button></div><div class="setting-row appearance-size"><div><strong>Text size</strong><p>Note body</p></div><div class="font-options"><button data-action="size" data-value="-1" aria-label="Decrease text size" '+(s.size<=14?'disabled':'')+'>−</button><span aria-live="polite">'+s.size+' px</span><button data-action="size" data-value="1" aria-label="Increase text size" '+(s.size>=21?'disabled':'')+'>+</button></div></div></div></section><section class="appearance-section appearance-workspace" aria-label="Workspace settings"><h3>Workspace</h3><div class="settings-links">'+tool('CloudOff','Account & sync','cloud')+tool('Laptop','Install & offline','offline')+tool('ShieldCheck','Backup & recovery','backup')+tool('HardDrive','Local storage','storage')+tool('FileUp','Import notes','import')+tool('ArrowDownToLine','Export notes','export-library')+tool('CircleHelp','Take the tour','tour')+'</div></section><p class="appearance-version">Kano 1.1.1 · Changes save locally first.</p></div>','Appearance settings')
+ openModal(modalHead('Appearance')+'<div class="modal-body appearance-body"><section class="appearance-section" aria-label="Theme"><h3>Theme</h3><div class="theme-options">'+[['light','Sun','Light'],['dark','Moon','Dark'],['system','Monitor','System']].map(([key,ico,label])=>'<button class="theme-option '+(s.appearance===key?'active':'')+'" data-action="theme" data-value="'+key+'" aria-pressed="'+(s.appearance===key)+'">'+icon(ico)+'<span>'+label+'</span></button>').join('')+'</div></section><section class="appearance-section" aria-label="Accent color"><h3>Accent color</h3><div class="accent-palette">'+swatches+'<label class="custom-accent" title="Choose any accent color">'+icon('Palette')+'<input id="accent-color" aria-label="Custom accent color" type="color" value="'+escape(s.accent)+'"></label></div><p class="modal-copy">Your accent adapts to light and dark themes.</p></section><section class="appearance-section" aria-label="Typography"><h3>Writing style</h3><div class="appearance-type"><div class="font-options" role="group" aria-label="Writing typeface"><button class="'+(s.font==='sans'?'active':'')+'" data-action="font" data-value="sans" aria-pressed="'+(s.font==='sans')+'"><span class="type-example sans">Aa</span><span>Sans</span></button><button class="'+(s.font==='serif'?'active':'')+'" data-action="font" data-value="serif" aria-pressed="'+(s.font==='serif')+'"><span class="type-example serif">Aa</span><span>Serif</span></button></div><div class="setting-row appearance-size"><div><strong>Text size</strong><p>Note body</p></div><div class="font-options"><button data-action="size" data-value="-1" aria-label="Decrease text size" '+(s.size<=14?'disabled':'')+'>−</button><span aria-live="polite">'+s.size+' px</span><button data-action="size" data-value="1" aria-label="Increase text size" '+(s.size>=21?'disabled':'')+'>+</button></div></div></div></section><section class="appearance-section appearance-workspace" aria-label="Workspace settings"><h3>Workspace</h3><div class="settings-links">'+tool('CloudOff','Account & sync','cloud')+tool('Laptop','Install & offline','offline')+tool('ShieldCheck','Backup & recovery','backup')+tool('HardDrive','Local storage','storage')+tool('FileUp','Import notes','import')+tool('ArrowDownToLine','Export notes','export-library')+tool('CircleHelp','Take the tour','tour')+'</div></section><p class="appearance-version">Kano 1.2.0 · Changes save locally first.</p></div>','Appearance settings')
  }
  function tagsModal(){const n=activeNote();if(!n||n.archived||n.trashed)return;
   tagDraft={noteId:n.id,selected:new Set(n.tags.map(M.tagKey)),library:store.tagLibrary.map(t=>({...t}))};
@@ -318,7 +362,7 @@ export function mountWorkspace(managed=null) {
  }
  function finishTour(){store.settings.onboarding=true;save();closeModal()}
  let importCandidate=null,importDestination='inbox'
- const destinationOptions=(target)=>[{id:'inbox',name:'Inbox'},...store.spaces].map(s=>'<option value="'+escape(s.id)+'" '+(s.id===target?'selected':'')+'>'+escape(s.name)+'</option>').join('')
+ const destinationOptions=(target)=>[{id:'inbox',name:'Inbox'},...M.liveSpaces(store)].map(s=>'<option value="'+escape(s.id)+'" '+(s.id===target?'selected':'')+'>'+escape(s.name)+'</option>').join('')
  function chooseImport(){
   if(operationBusy)return
   closeModal();const input=document.createElement('input');input.type='file';input.multiple=true
@@ -377,21 +421,21 @@ export function mountWorkspace(managed=null) {
  }
  function exportLibrary(){
   if(operationBusy)return
-  const active=store.notes.filter(M.active).length,total=store.notes.length
+  const active=store.notes.filter(M.active).length,total=store.notes.filter(n=>!n.deleted).length
   openModal(modalHead('Export notes')+'<div class="modal-body"><div class="field"><label for="export-scope">Notes to include</label><select id="export-scope"><option value="active">Active notes ('+active+')</option><option value="all">All notes, including archive and trash ('+total+')</option>'+(view.startsWith('space:')?'<option value="space">Current space ('+M.filtered(store,view).length+')</option>':'')+'</select></div>'+
    '<div class="share-options"><label class="share-choice"><input type="radio" name="export-format" value="markdown" checked><span><strong>Markdown + images (.zip)</strong><small>Open notes in other Markdown apps. Original stored media and tag metadata included.</small></span></label><label class="share-choice"><input type="radio" name="export-format" value="word"><span><strong>Word documents (.zip)</strong><small>One .docx file per note, with supported images embedded.</small></span></label></div><p class="modal-copy">Exports contain selected note content, not account data, shared links or version history. Use Backup & recovery for a full workspace backup. Up to 200 notes per export.</p><button class="primary" data-action="export-library-commit">'+icon('ArrowDownToLine')+' Export notes</button></div>','Export notes')
  }
  async function exportLibraryCommit(){
   const scope=$('export-scope')?.value,format=document.querySelector('input[name=export-format]:checked')?.value
   if(!scope||!format||operationBusy)return
-  const notes=structuredClone(scope==='all'?store.notes:scope==='space'?M.filtered(store,view):store.notes.filter(M.active)),workspace=structuredClone(store)
+  const notes=structuredClone(scope==='all'?store.notes.filter(n=>!n.deleted):scope==='space'?M.filtered(store,view):store.notes.filter(M.active)),workspace=structuredClone(store)
   busyModal('Export notes','Preparing '+notes.length+' notes…')
   try{const assets=await assetsForNotes(notes),result=await C.exportNotePackage(notes,assets,workspace,format,progressMessage);finishTransfer(result,'Kano-'+format+'-notes-'+M.localDate()+'.zip','Notes export')}
   catch(error){errorModal('Export notes',error,'export-library')}
  }
  function spaceModal(){openModal(modalHead('Create a space')+'<form class="modal-body" id="space-form"><div class="field"><label for="space-name">Name</label><input id="space-name" placeholder="e.g. Research" maxlength="40" required></div><p class="modal-copy">Spaces keep related notes together. You can always capture a thought in the Inbox instead.</p><div class="modal-actions"><button class="secondary" type="button" data-action="close-modal">Cancel</button><button class="primary" type="submit">Create space</button></div></form>','Create new space')}
- function moveModal(){const n=activeNote();if(!n)return;openModal(modalHead('Move note')+'<form class="modal-body" id="move-form"><div class="field"><label for="move-select">Destination</label><select id="move-select">'+[{id:'inbox',name:'Inbox'},...store.spaces].map(s=>'<option value="'+escape(s.id)+'" '+(n.space===s.id?'selected':'')+'>'+escape(s.name)+'</option>').join('')+'</select></div><div class="modal-actions"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">Move note</button></div></form>','Move note')}
- function stateChange(patch,message){const n=activeNote();if(!n)return;const previous={...n},oldView=view;M.update(n,patch);save();if(!M.filtered(store,view).some(x=>x.id===n.id)){linkTrail=[];selected=M.filtered(store,view)[0]?.id||null;mobileEditor=false}mode='read';renderAll();notify(message,()=>{Object.assign(n,previous);view=oldView;selected=n.id;mobileEditor=true;save();renderAll()})}
+ function moveModal(){const n=activeNote();if(!n)return;openModal(modalHead('Move note')+'<form class="modal-body" id="move-form"><div class="field"><label for="move-select">Destination</label><select id="move-select">'+[{id:'inbox',name:'Inbox'},...M.liveSpaces(store)].map(s=>'<option value="'+escape(s.id)+'" '+(n.space===s.id?'selected':'')+'>'+escape(s.name)+'</option>').join('')+'</select></div><div class="modal-actions"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">Move note</button></div></form>','Move note')}
+ function stateChange(patch,message){const n=activeNote();if(!n)return;const previous={...n},oldView=view;M.update(n,patch);save();if(!visibleNotes().some(x=>x.id===n.id)){linkTrail=[];selected=visibleNotes()[0]?.id||null;mobileEditor=false}mode='read';renderAll();notify(message,()=>{if(n.deleted||M.byId(store,n.id)!==n)return;Object.assign(n,previous);view=oldView;selected=n.id;mobileEditor=true;save();renderAll()})}
  function format(kind){if(mode!=='edit')return;editTargets.set(selected,'body');currentSession()?.format(kind)}
  async function insertFiles(files,noteId=selected){
    if(assetBusy){notify('Wait for the current image to finish');return}
@@ -442,7 +486,7 @@ export function mountWorkspace(managed=null) {
   const p=KanoPWA.getState()
   let title=p.ready?'Ready offline':!p.hosted?'Preview mode':!p.allowed?'Secure connection required':p.error?'Offline setup needs attention':p.phase==='missing'?'Offline files need repair':'Preparing offline access'
   let desc=p.ready?'Kano’s app files are stored on this device. Your notes are saved separately.':!p.hosted?'Open the hosted or local-server version to install Kano and use offline startup.':!p.allowed?'Open Kano over HTTPS or localhost in a supported browser.':p.error||p.phase==='missing'?'Reconnect and check offline files again.':'Keep Kano open until the offline files are ready.'
-  openModal(modalHead('Install & offline')+'<div class="modal-body">'+settingsBack()+statusCard(p.ready?'CheckCircle2':'CloudOff',title,desc)+(p.hosted?'<div class="connection-line"><span class="connection-dot '+(p.online?'connected':'')+'"></span>'+ (p.online?'Device reports a connection':'Device reports offline')+'</div>':'')+'<div class="settings-stack">'+(p.installed?statusCard('Laptop','Opened as an app','Kano is running in an app window.'):(p.available?actionRow('ArrowDownToLine','Install Kano','Open directly from your home screen or desktop.','pwa-install'):''))+(p.waiting?actionRow('RefreshCw','Apply ready update','Save local changes and reopen Kano.','pwa-apply'):p.allowed?actionRow('RefreshCw','Check for updates','Keep the current release until a new one is ready.','pwa-check',!p.online):'')+(p.allowed&&!p.ready?actionRow('HardDrive','Repair offline files','Re-download app files without clearing notes.','pwa-repair',!p.online):'')+'</div>'+(!p.installed&&!p.available?'<div class="install-guide"><h3>Put Kano on your home screen</h3><div><strong>iPhone & iPad</strong><p>Open in Safari, tap Share, then Add to Home Screen and Open as Web App if shown.</p></div><div><strong>Android</strong><p>In Chrome, open the menu and choose Install app or Add to Home screen.</p></div><div><strong>Windows & desktop</strong><p>In Chrome or Edge, look for the install icon in the address bar or the install option in the browser menu.</p></div></div>':'')+'<p class="modal-copy">Offline access begins after the first successful load. A different browser or device has its own local cache. '+(managed?'Sign in with the same email and password to sync your workspace.':'Connect an account in Settings to sync them.')+'</p><p class="appearance-version">Kano 1.1.1'+(p.version?' · build '+escape(p.version.slice(0,8)):'')+'</p></div>','Install & offline')
+  openModal(modalHead('Install & offline')+'<div class="modal-body">'+settingsBack()+statusCard(p.ready?'CheckCircle2':'CloudOff',title,desc)+(p.hosted?'<div class="connection-line"><span class="connection-dot '+(p.online?'connected':'')+'"></span>'+ (p.online?'Device reports a connection':'Device reports offline')+'</div>':'')+'<div class="settings-stack">'+(p.installed?statusCard('Laptop','Opened as an app','Kano is running in an app window.'):(p.available?actionRow('ArrowDownToLine','Install Kano','Open directly from your home screen or desktop.','pwa-install'):''))+(p.waiting?actionRow('RefreshCw','Apply ready update','Save local changes and reopen Kano.','pwa-apply'):p.allowed?actionRow('RefreshCw','Check for updates','Keep the current release until a new one is ready.','pwa-check',!p.online):'')+(p.allowed&&!p.ready?actionRow('HardDrive','Repair offline files','Re-download app files without clearing notes.','pwa-repair',!p.online):'')+'</div>'+(!p.installed&&!p.available?'<div class="install-guide"><h3>Put Kano on your home screen</h3><div><strong>iPhone & iPad</strong><p>Open in Safari, tap Share, then Add to Home Screen and Open as Web App if shown.</p></div><div><strong>Android</strong><p>In Chrome, open the menu and choose Install app or Add to Home screen.</p></div><div><strong>Windows & desktop</strong><p>In Chrome or Edge, look for the install icon in the address bar or the install option in the browser menu.</p></div></div>':'')+'<p class="modal-copy">Offline access begins after the first successful load. A different browser or device has its own local cache. '+(managed?'Sign in with the same email and password to sync your workspace.':'Connect an account in Settings to sync them.')+'</p><p class="appearance-version">Kano 1.2.0'+(p.version?' · build '+escape(p.version.slice(0,8)):'')+'</p></div>','Install & offline')
  }
  document.addEventListener('kano:pwa-state',()=>{if(!operationBusy&&modal.open&&modal.getAttribute('aria-label')==='Install & offline')offlineModal()})
  let operationBusy=false,restoreCandidate=null,cleanupCandidate=null
@@ -494,7 +538,7 @@ export function mountWorkspace(managed=null) {
  }
  function resetSessions(keepTrail=false){linkDraft=null;if(!keepTrail)linkTrail=[];for(const session of sessions.values())session.destroy();sessions.clear();histories.clear();editTargets.clear();undo=null;toast.hidden=true}
  function replaceView(workspace){
-  descriptors.clear();resetSessions();store=M.normalize(workspace);store.notes.forEach(migrate);view='all';mode='read';mobileEditor=false;focusMode=false;inspectorOpen=false;drawer=false;sidebarCollapsed=!!store.settings.sidebar;
+  descriptors.clear();resetSessions();clearSelection();tagFilters.clear();store=M.normalize(workspace);store.notes.forEach(migrate);view='all';mode='read';mobileEditor=false;focusMode=false;inspectorOpen=false;drawer=false;sidebarCollapsed=!!store.settings.sidebar;
   selected=store.lastId&&M.byId(store,store.lastId)&&M.active(M.byId(store,store.lastId))?store.lastId:M.filtered(store,'all')[0]?.id||null
   applySettings();saveStatus('saved');renderAll()
  }
@@ -587,9 +631,9 @@ export function mountWorkspace(managed=null) {
      cloudState=result
      if(replace||explicit)replaceView(workspace)
      else{
-      resetSessions(true);store=M.normalize(workspace);store.notes.forEach(migrate);mode='read'
-      if(view.startsWith('space:')&&!store.spaces.some(s=>s.id===view.slice(6)))view='all'
-      if(!M.byId(store,selected)||!M.filtered(store,view).some(n=>n.id===selected))selected=M.filtered(store,view)[0]?.id||null
+      resetSessions(true);clearSelection();store=M.normalize(workspace);store.notes.forEach(migrate);mode='read'
+      if(view.startsWith('space:')&&!M.liveSpaces(store).some(s=>s.id===view.slice(6))){view='all';tagFilters.clear()}
+      if(!M.byId(store,selected)||!visibleNotes().some(n=>n.id===selected))selected=visibleNotes()[0]?.id||null
       renderAll()
      }
      return result
@@ -955,7 +999,7 @@ export function mountWorkspace(managed=null) {
   try{
    const info=await cloudLock(async()=>{cloudAuth=await repo.authRecord();if(!cloudAuth)throw Error('Sign in first.');return new C.SyncEngine(repo,cloudClient(cloudAuth),cloudBinding()).inspect()})
    cloudReview={...info,binding:cloudBinding()};endBusy()
-   const n=store.notes.length
+   const n=store.notes.filter(n=>!n.deleted).length
    openModal(modalHead('Connect this workspace')+'<div class="modal-body">'+statusCard('ShieldCheck','Choose how to connect',cloudAuth.session.user.email)+'<div class="backup-summary"><div><strong>'+n+'</strong><span>Notes on this device</span></div><div><strong>'+info.notes+'</strong><span>Notes in cloud</span></div></div><div class="settings-stack">'+(info.stats.count?actionRow('ArrowDownToLine','Use cloud workspace','Replace these local notes; preserve them in one local recovery point.','cloud-choose-cloud')+actionRow('RefreshCw','Merge both workspaces','Keep notes on both sides. Overlapping notes may create conflict copies.','cloud-choose-merge'):actionRow('ArrowUp','Upload this workspace','Send this device’s notes and referenced images to your account.','cloud-choose-merge'))+'</div><p class="modal-copy">No notes have been uploaded yet. '+(cloudAuth.config.demo?'This is a temporary loopback demo. Use test notes only.':'Cloud notes are private to your account, but are not end-to-end encrypted. Make a backup first if these local notes are important.')+'</p><button class="secondary" data-action="cloud">Not now</button></div>','Connect this workspace')
   }catch(error){errorModal('Account & sync',error,'cloud')}
  }
@@ -1006,7 +1050,7 @@ export function mountWorkspace(managed=null) {
  cloudChannel?.addEventListener('message',()=>{if(!cloudAllowed()||!booted||operationBusy)return;void readCloud().then(()=>{if(cloudActive())cloudSchedule(120)}).catch(()=>{})})
  setInterval(()=>{if(document.visibilityState==='visible'&&cloudActive()&&cloudPhase!=='auth')cloudSchedule(0)},45000)
  document.addEventListener('submit',e=>{if(e.target.id==='cloud-auth-form'){void authSubmit(e);return}if(cloudApplying){e.preventDefault();return}if(!['tag-form','space-form','move-form'].includes(e.target.id))return;e.preventDefault();const n=activeNote();if(e.target.id==='tag-form')saveTags()
- else if(e.target.id==='space-form'){const name=$('space-name').value.trim();if(!name)return;if(store.spaces.some(s=>s.name.toLowerCase()===name.toLowerCase())){$('space-name').setCustomValidity('A space with that name already exists');$('space-name').reportValidity();return}const s={id:M.uid(),name,color:M.colors[store.spaces.length%M.colors.length]};store.spaces.push(s);save();closeModal();switchView('space:'+s.id);notify('Space created')}
+ else if(e.target.id==='space-form'){const name=$('space-name').value.trim();if(!name)return;if(M.liveSpaces(store).some(s=>s.name.toLowerCase()===name.toLowerCase())){$('space-name').setCustomValidity('A space with that name already exists');$('space-name').reportValidity();return}const s={id:M.uid(),name,color:M.colors[M.liveSpaces(store).length%M.colors.length]};store.spaces.push(s);save();closeModal();switchView('space:'+s.id);notify('Space created')}
  else if(e.target.id==='move-form'&&n){const dest=$('move-select').value;closeModal();stateChange({space:dest},'Note moved to '+M.spaceById(store,dest).name)}});
  document.addEventListener('input',e=>{
   if(e.target.id==='note-title'&&mode==='edit'){updateActive({title:e.target.textContent.replace(/[\r\n]+/g,' ')},'title-input')}
@@ -1031,10 +1075,10 @@ export function mountWorkspace(managed=null) {
   switch(a){
    case 'new':newNote();break;
    case 'view':switchView(v);break;
-   case 'open':selectNote(b.dataset.id);break;
+   case 'open':if(b.dataset.id===ignoreCardId&&performance.now()<ignoreCardClickUntil){ignoreCardClickUntil=0;ignoreCardId=null;break}if(selecting||e.ctrlKey||e.metaKey||e.shiftKey)toggleCard(b.dataset.id);else selectNote(b.dataset.id);break;
    case 'search':searchModal();break;
    case 'search-more':{searchLimit+=60;renderSearch();$('search-input')?.focus({preventScroll:true});break}
-   case 'search-open':closeModal();view='all';selectNote(b.dataset.id);break;
+   case 'search-open':closeModal();tagFilters.clear();view='all';selectNote(b.dataset.id);break;
    case 'tag-search':searchModal(v||'');break;
    case 'toggle-mode':setMode(mode==='edit'?'read':'edit');break;
    case 'favorite':if(n){const value=!n.favorite;M.update(n,{favorite:value});save();renderNav();renderList();renderToolbar(n);notify(value?'Added to favorites':'Removed from favorites')}break;
@@ -1047,9 +1091,29 @@ export function mountWorkspace(managed=null) {
    case 'jump-space':switchView(b.dataset.id==='inbox'?'inbox':'space:'+b.dataset.id);break;
    case 'show-more-notes':{const scroll=$('note-list').scrollTop;listLimit+=LIST_BATCH;renderList();$('note-list').scrollTop=scroll;$('note-list').querySelector('[data-action=show-more-notes]')?.focus({preventScroll:true});break}
    case 'layout':store.settings.layout=store.settings.layout==='grid'?'list':'grid';save();renderList();break;
+   case 'select-mode':if(selecting)clearSelection();else selecting=true;renderList();break;
+   case 'selection-cancel':clearSelection();renderList();break;
+   case 'select-all':{const all=visibleNotes();if(multiIds.size===all.length)multiIds.clear();else all.forEach(n=>multiIds.add(n.id));renderList();break}
+   case 'tag-filter':filterModal();break;
+   case 'filter-toggle':if(tagFilters.has(v))tagFilters.delete(v);else tagFilters.add(v);updateFilter();filterModal();break;
+   case 'filter-remove':tagFilters.delete(v);updateFilter();break;
+   case 'filter-clear':tagFilters.clear();updateFilter();if(modal.open)closeModal();break;
+   case 'bulk-restore':bulkUpdate({archived:false,trashed:false},'restored');break;
+   case 'bulk-trash':bulkUpdate({trashed:true},'moved to Trash');break;
+   case 'bulk-archive':bulkUpdate({archived:true},'archived');break;
+   case 'bulk-favorite':bulkUpdate({favorite:true},'added to Favorites');break;
+   case 'bulk-move':openModal(modalHead('Move selected notes')+'<div class="modal-body"><div class="field"><label for="bulk-destination">Destination</label><select id="bulk-destination">'+destinationOptions('inbox')+'</select></div><div class="modal-actions"><button class="secondary" data-action="close-modal">Cancel</button><button class="primary" data-action="bulk-move-confirm">Move notes</button></div></div>','Move selected notes');break;
+   case 'bulk-move-confirm':{const dest=$('bulk-destination').value;closeModal();bulkUpdate({space:dest},'moved');break}
+   case 'bulk-delete':askDelete([...multiIds]);break;
+   case 'delete-one':closePopover();if(n)askDelete([n.id]);break;
+   case 'delete-confirm':if($('operation-confirm')?.checked)deleteNotes();break;
+   case 'space-options':menu(b,[{icon:'Trash2',label:'Delete space',action:'space-delete',danger:true}]);break;
+   case 'space-delete':closePopover();askSpaceDelete();break;
+   case 'space-delete-keep':deleteSpace(false);break;
+   case 'space-delete-trash':deleteSpace(true);break;
    case 'sort':menu(b,[{icon:'Clock',label:'Last edited',action:'sort-value',value:'updated',active:store.settings.sort==='updated'},{icon:'Calendar',label:'Date created',action:'sort-value',value:'created',active:store.settings.sort==='created'},{icon:'AlignLeft',label:'Title A–Z',action:'sort-value',value:'title',active:store.settings.sort==='title'}]);break;
    case 'sort-value':store.settings.sort=v;save();closePopover();renderList();break;
-   case 'more':if(n)menu(b,[...(n.trashed||n.archived?[{icon:'RotateCcw',label:'Restore to library',action:'restore'}]:[{icon:'Folder',label:'Move to space',action:'move'},{icon:'Tag',label:'Edit tags',action:'tags'},{icon:'Clock',label:'Local versions',action:'versions'},{icon:'Archive',label:'Archive note',action:'archive'}]),{icon:'Network',label:'Connections',action:'connections'},{icon:'ShieldCheck',label:'Collaborate',action:'collab-owner'},{icon:'ArrowDownToLine',label:'Export Markdown',action:'export'},{icon:'FileText',label:'Export Word (.docx)',action:'export-word'},{icon:'FileUp',label:'Export note + images (.zip)',action:'export-package'},...(n.trashed?[]:['divider',{icon:'Trash2',label:'Move to trash',action:'trash',danger:true}])]);break;
+   case 'more':if(n)menu(b,[...(n.trashed||n.archived?[{icon:'RotateCcw',label:'Restore to library',action:'restore'}]:[{icon:'Folder',label:'Move to space',action:'move'},{icon:'Tag',label:'Edit tags',action:'tags'},{icon:'Clock',label:'Local versions',action:'versions'},{icon:'Archive',label:'Archive note',action:'archive'}]),{icon:'Network',label:'Connections',action:'connections'},{icon:'ShieldCheck',label:'Collaborate',action:'collab-owner'},{icon:'ArrowDownToLine',label:'Export Markdown',action:'export'},{icon:'FileText',label:'Export Word (.docx)',action:'export-word'},{icon:'FileUp',label:'Export note + images (.zip)',action:'export-package'},...(n.trashed?['divider',{icon:'Trash2',label:'Delete permanently',action:'delete-one',danger:true}]:['divider',{icon:'Trash2',label:'Move to trash',action:'trash',danger:true}])]);break;
    case 'note-link':linkPicker();break;
    case 'link-insert':commitNoteLink(b.dataset.id);break;
    case 'link-remove':commitNoteLink(null);break;
@@ -1169,10 +1233,10 @@ export function mountWorkspace(managed=null) {
   if(e.key==='Enter'&&e.target.id==='new-tag'){e.preventDefault();addTag();return}
   if(mode==='edit'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.id==='note-title'){e.preventDefault();currentSession()?.focus('start');return}
   if(mode==='edit'&&!modal.open&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.target.id==='note-title'&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();stepHistory(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo');return}
-  if(e.key==='Escape'){if(!pop.hidden){e.preventDefault();closePopover();return}if(!modal.open){if(drawer){drawer=false;refreshShell();document.querySelector('.mobile-nav [data-action=sidebar]')?.focus({preventScroll:true})}else if(focusMode){focusMode=false;refreshShell();renderToolbar(activeNote())}}}
+  if(e.key==='Escape'){if(selecting&&!modal.open&&pop.hidden){clearSelection();renderList();return}if(!pop.hidden){e.preventDefault();closePopover();return}if(!modal.open){if(drawer){drawer=false;refreshShell();document.querySelector('.mobile-nav [data-action=sidebar]')?.focus({preventScroll:true})}else if(focusMode){focusMode=false;refreshShell();renderToolbar(activeNote())}}}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchModal()}
   if(e.altKey&&e.key.toLowerCase()==='n'&&!modal.open){e.preventDefault();newNote()}
-  if(modal.open&&$('search-input')&&['ArrowDown','ArrowUp','Enter'].includes(e.key)&&document.activeElement===$('search-input')){e.preventDefault();const r=searchMatches;if(!r.length)return;if(e.key==='Enter'){closeModal();view='all';selectNote(r[searchCursor]?.id||r[0].id)}else{searchCursor=(searchCursor+(e.key==='ArrowDown'?1:-1)+r.length)%r.length;renderSearch();$('search-results')?.querySelector('.keyboard-active')?.scrollIntoView({block:'nearest'})}}
+  if(modal.open&&$('search-input')&&['ArrowDown','ArrowUp','Enter'].includes(e.key)&&document.activeElement===$('search-input')){e.preventDefault();const r=searchMatches;if(!r.length)return;if(e.key==='Enter'){closeModal();tagFilters.clear();view='all';selectNote(r[searchCursor]?.id||r[0].id)}else{searchCursor=(searchCursor+(e.key==='ArrowDown'?1:-1)+r.length)%r.length;renderSearch();$('search-results')?.querySelector('.keyboard-active')?.scrollIntoView({block:'nearest'})}}
  });
  window.addEventListener('resize',()=>{closePopover();if(innerWidth>760)drawer=false;refreshShell();resizeFields()});
  window.addEventListener('hashchange',()=>{if(new URLSearchParams(location.hash.slice(1)).has('kano_share'))void flushSave().then(()=>location.reload())});
@@ -1181,8 +1245,44 @@ export function mountWorkspace(managed=null) {
  document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden)liveSchedule(live,0)});
  window.addEventListener('beforeunload',e=>{if(live&&!liveDraft(live)||booted&&['pending','error','conflict'].includes(saveState)){e.preventDefault();e.returnValue=''}});
  managed?.registerGuard(async()=>{await stopCloud();await flushSave()});
- const bootPromise=boot();
- window.visualViewport?.addEventListener('resize',()=>{if(innerWidth<=760&&Math.abs(window.visualViewport.scale-1)<.02)document.documentElement.style.setProperty('--kano-vh',window.visualViewport.height+'px');else document.documentElement.style.removeProperty('--kano-vh')});
+ // Hold-to-select without suppressing native gestures inside the writing surface.
+ function cancelPress(){if(press){clearTimeout(press.timer);press=null}}
+ document.addEventListener('pointerdown',e=>{const card=e.target.closest('.note-card');if(!card||e.button!==0||operationBusy||cloudApplying)return;cancelPress();ignoreCardClickUntil=0;ignoreCardId=null;const id=card.dataset.id;press={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{press=null;ignoreCardId=id;ignoreCardClickUntil=performance.now()+750;window.getSelection()?.removeAllRanges();toggleCard(id)},480)}});
+ document.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10)cancelPress()},{passive:true});
+ for(const type of ['pointerup','pointercancel','scroll'])document.addEventListener(type,cancelPress,{capture:true,passive:true});
+ document.addEventListener('contextmenu',e=>{if(e.target.closest('.note-card,button,.nav-item,.popover')&&!e.target.closest('[contenteditable=true],input,textarea'))e.preventDefault()});
+ // A short, deliberate swipe beginning just inside the left edge of the library opens navigation.
+ let edge=null;
+ app.addEventListener('touchstart',e=>{const t=e.touches[0];edge=innerWidth<=760&&!mobileEditor&&!drawer&&!selecting&&t&&t.clientX>=8&&t.clientX<=30&&e.touches.length===1&&!modal.open?{x:t.clientX,y:t.clientY}:null},{passive:true});
+ app.addEventListener('touchend',e=>{if(!edge)return;const t=e.changedTouches[0];if(t&&t.clientX-edge.x>75&&Math.abs(t.clientY-edge.y)<42){drawer=true;refreshShell()}edge=null},{passive:true});
+ app.addEventListener('touchcancel',()=>{edge=null},{passive:true});
+ const root=document.documentElement;let viewportFrame=0,viewportMax=0,viewportWidth=0;
+ function keepCaretVisible(){
+  if(!app.classList.contains('keyboard-open')||mode!=='edit')return;
+  const scroll=$('document-scroll'),sel=window.getSelection(),active=document.activeElement;
+  if(!scroll||!active?.closest('#document')||!active.isContentEditable)return;
+  const range=sel?.rangeCount&&sel.getRangeAt(0);let rect=range&&range.getBoundingClientRect();
+  if(!rect||(!rect.height&&!rect.width)){const node=range?.startContainer;const block=node?.nodeType===1?node:node?.parentElement;rect=(block?.closest('p,li,h1,h2,h3,blockquote,pre')|| (active.id==='note-title'?active:null))?.getBoundingClientRect()}
+  if(!rect)return;const bounds=scroll.getBoundingClientRect(),margin=18;
+  if(rect.bottom>bounds.bottom-margin)scroll.scrollTop+=rect.bottom-bounds.bottom+margin;
+  else if(rect.top<bounds.top+margin)scroll.scrollTop-=bounds.top+margin-rect.top;
+ }
+ function updateViewport(){
+  cancelAnimationFrame(viewportFrame);viewportFrame=requestAnimationFrame(()=>{
+   const vv=window.visualViewport,phone=innerWidth<=760;
+   if(!phone||!vv||Math.abs(vv.scale-1)>.02){root.style.removeProperty('--kano-vh');root.style.removeProperty('--kano-vtop');app.classList.remove('keyboard-open');return}
+   if(viewportWidth!==innerWidth){viewportWidth=innerWidth;viewportMax=0}
+   viewportMax=Math.max(viewportMax,vv.height,innerHeight);
+   root.style.setProperty('--kano-vh',vv.height+'px');root.style.setProperty('--kano-vtop',vv.offsetTop+'px');
+   const writing=mobileEditor&&mode==='edit'&&document.activeElement?.isContentEditable&&document.activeElement.closest('#document');
+   const open=mobileEditor&&mode==='edit'&&viewportMax-vv.height>100&&(!!writing||app.classList.contains('keyboard-open'));app.classList.toggle('keyboard-open',open);
+   if(open)keepCaretVisible();
+  })
+ }
+ window.visualViewport?.addEventListener('resize',updateViewport);window.visualViewport?.addEventListener('scroll',updateViewport);window.addEventListener('resize',updateViewport);
+ document.addEventListener('focusin',updateViewport);document.addEventListener('focusout',()=>setTimeout(updateViewport,90));
+ document.addEventListener('input',e=>{if(e.target.closest('#document'))requestAnimationFrame(keepCaretVisible)});
+ const bootPromise=boot();updateViewport();
  window.addEventListener('pagehide',()=>{if(booted)void flushSave()});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&booted)void flushSave()});
  window.addEventListener('blur',()=>{if(booted)void flushSave()});

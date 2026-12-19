@@ -2,7 +2,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 const {createStaticServer}=require('../tools/static-server.cjs')
 const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist'),release=require('../dist/release.json')
 let old=false,requests=[]
-const server=createStaticServer({dir:dist,canonical:true,onRequest:p=>requests.push(p),override:rel=>old&&['index.html','sw.js'].includes(rel)?fs.readFileSync(path.join(__dirname,'fixtures','legacy-v1',rel)):null})
+const server=createStaticServer({dir:dist,canonical:true,onRequest:p=>requests.push(p),override:rel=>old&&['index.html','sw.js','manifest.webmanifest'].includes(rel)?fs.readFileSync(path.join(__dirname,'fixtures','legacy-v1',rel)):null})
 const verify=(label,test)=>{assert(test,label);console.log('PASS',label)}
 ;(async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/'

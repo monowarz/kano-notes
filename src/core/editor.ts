@@ -87,7 +87,10 @@ const NaturalEnter=Extension.create({
    // Split the textblock (keeping right-hand text), then make the new block a paragraph.
    // Only the new block leaves a quote, never earlier quote paragraphs.
    const quote=editor.isActive('blockquote')
-   const chain=editor.chain().splitBlock({keepMarks:false}).setParagraph()
+   // setParagraph can report false if the split already produced a paragraph.
+   // The split was still applied; returning false would run the default Enter
+   // handler too, inserting an unwanted blank line.
+   const chain=editor.chain().splitBlock({keepMarks:false}).command(({commands})=>{commands.setParagraph();return true})
    if(quote)chain.lift('blockquote')
    return reset(chain)
   }}

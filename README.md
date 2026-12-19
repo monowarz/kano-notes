@@ -44,3 +44,6 @@ Public connection values may be set as KANO_SUPABASE_URL and KANO_SUPABASE_PUBLI
 See docs/ARCHITECTURE.md, docs/QA-STATUS.md, docs/DEVICE-AND-LAUNCH-CHECKLIST.md, and SUPABASE-SETUP.md. Real project SQL/Auth/security behavior, physical Safari/Android/Windows and production public verification are separate release gates. Current backend integration tests use an emulator; not an independent security audit. Browser storage can be evicted; keep .kano backups. Shared writing is near-live version-checked text-only, not CRDT, and not end-to-end encrypted. No native store fee, native app packaging, paid SMTP, public SaaS security audit or unlimited free storage is promised.
 
 Historical Phase 1–8 docs are retained for design rationale; the current instructions supersede their build/deployment portions.
+
+## Kano 1.2 update
+For an existing installation, follow REFINEMENT-UPDATE.md before deploying this source patch.

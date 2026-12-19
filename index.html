@@ -2,8 +2,8 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#F6F5F1">
-<meta name="referrer" content="no-referrer"><meta name="kano-version" content="1.1.1">
+<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#F5F0E7">
+<meta name="referrer" content="no-referrer"><meta name="kano-version" content="1.2.0">
 <title>Kano — Your notes</title>
 <link rel="icon" href="assets/kano-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="src/styles.css">
@@ -26,9 +26,11 @@
   <div class="drawer-scrim" data-action="close-drawer" aria-hidden="true"></div>
   <section class="collection" id="collection" aria-label="Notes collection">
     <div class="collection-header">
-      <div class="collection-top"><div class="collection-brand" aria-label="Kano"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="currentColor"><path d="M10 12a6.5 6.5 0 0 1 13 0v34.6c0 .7-.2 1.4-.5 2l-5 10.3a1.1 1.1 0 0 1-2 0l-5-10.3a4.5 4.5 0 0 1-.5-2V12Z"/><path fill="#79D49B" d="M10 17h13v6H10z"/><circle cx="33.5" cy="21.5" r="7"/><path d="M33.5 37 50.5 54" fill="none" stroke="currentColor" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div><button class="icon-btn open-sidebar" data-action="sidebar" aria-label="Open sidebar"><i data-icon="ChevronRight"></i></button><div class="collection-heading"><span id="collection-kicker">Your library</span><h1 id="collection-title">All notes</h1></div><button class="icon-btn collection-add" data-action="new" aria-label="New note"><i data-icon="Plus"></i></button></div>
-      <div class="collection-controls"><span id="note-count"></span><div class="control-group"><button class="icon-btn sm" id="sort-btn" data-action="sort" aria-label="Sort notes" title="Sort notes" aria-expanded="false"><i data-icon="ArrowUpDown"></i></button><button class="icon-btn sm" id="layout-btn" data-action="layout" aria-label="Toggle card layout" title="Toggle card layout"><i data-icon="LayoutGrid"></i></button></div></div>
+      <div class="collection-top"><button class="collection-brand" data-action="sidebar" aria-label="Open navigation" type="button"><span class="brandmark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="currentColor"><path d="M10 12a6.5 6.5 0 0 1 13 0v34.6c0 .7-.2 1.4-.5 2l-5 10.3a1.1 1.1 0 0 1-2 0l-5-10.3a4.5 4.5 0 0 1-.5-2V12Z"/><path fill="#79D49B" d="M10 17h13v6H10z"/><circle cx="33.5" cy="21.5" r="7"/><path d="M33.5 37 50.5 54" fill="none" stroke="currentColor" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button><button class="icon-btn open-sidebar" data-action="sidebar" aria-label="Open sidebar"><i data-icon="ChevronRight"></i></button><div class="collection-heading"><span id="collection-kicker">Your library</span><h1 id="collection-title">All notes</h1></div><button class="icon-btn collection-add" data-action="new" aria-label="New note"><i data-icon="Plus"></i></button></div>
+      <div class="collection-controls"><span id="note-count"></span><div class="control-group" id="collection-tools"><button class="icon-btn sm" data-action="tag-filter" id="filter-btn" aria-label="Filter by tags" title="Filter by tags"><i data-icon="Filter"></i></button><button class="icon-btn sm" data-action="select-mode" id="select-btn" aria-label="Select notes" title="Select notes"><i data-icon="CheckSquare"></i></button><button class="icon-btn sm" data-action="space-options" id="space-options" hidden aria-label="Space actions" title="Space actions"><i data-icon="Ellipsis"></i></button><button class="icon-btn sm" id="sort-btn" data-action="sort" aria-label="Sort notes" title="Sort notes" aria-expanded="false"><i data-icon="ArrowUpDown"></i></button><button class="icon-btn sm" id="layout-btn" data-action="layout" aria-label="Toggle card layout" title="Toggle card layout"><i data-icon="LayoutGrid"></i></button></div></div>
     </div>
+    <div id="bulk-bar" class="bulk-bar" hidden></div>
+    <div id="filter-chips" class="filter-chips" hidden></div>
     <div class="note-scroll" id="note-list"></div>
     <div class="collection-foot"><span class="status-dot"></span><span>Local workspace</span></div>
   </section>
@@ -45,7 +47,7 @@
     <footer class="workspace-footer"><div class="save-status" role="status" aria-live="polite" id="save-status"><i data-icon="CheckCircle2"></i><span>Saved locally</span></div><div class="reading-stats" id="reading-stats"></div></footer>
   </main>
   <aside id="inspector" class="inspector" aria-label="Note details" hidden></aside>
-  <nav class="mobile-nav" aria-label="Mobile navigation"><button data-action="view" data-value="all"><i data-icon="LibraryBig"></i><span>Notes</span></button><button data-action="view" data-value="today"><i data-icon="CalendarDays"></i><span>Today</span></button><button class="mobile-capture" data-action="new" aria-label="New note"><i data-icon="Plus"></i></button><button data-action="search"><i data-icon="Search"></i><span>Search</span></button><button data-action="sidebar"><i data-icon="Menu"></i><span>Menu</span></button></nav>
+  <nav class="mobile-nav" aria-label="Mobile navigation"><button data-action="view" data-value="all"><i data-icon="LibraryBig"></i><span>Notes</span></button><button data-action="view" data-value="today"><i data-icon="CalendarDays"></i><span>Today</span></button><button data-action="search"><i data-icon="Search"></i><span>Search</span></button><button data-action="sidebar"><i data-icon="Menu"></i><span>Menu</span></button><button class="mobile-capture" data-action="new" aria-label="New note"><i data-icon="Plus"></i></button></nav>
 </div>
 <dialog id="modal" aria-label="Kano dialog"><div id="modal-content"></div></dialog>
 <div class="popover" id="popover" hidden></div>

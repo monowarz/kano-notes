@@ -59,7 +59,7 @@ function validate(m:Manifest){
  for(const r of m.revisions){need(obj(r)&&id(r.id)&&notes.has(r.noteId)&&integer(r.createdAt,0,8640000000000000)&&str(r.title)&&str(r.body,MANIFEST_LIMIT),'Invalid local revision');doc(r.document)}
  need(unique(m.revisions),'Duplicate local revision')
 }
-export function backupSummary(s:Snapshot){return {notes:s.workspace.notes.length,images:s.assets.length,revisions:s.revisions.length,spaces:s.workspace.spaces.length,bytes:s.assets.reduce((n,a)=>n+a.blob.size+(a.poster?.size??0),0)}}
+export function backupSummary(s:Snapshot){return {notes:s.workspace.notes.filter(n=>!n.deleted).length,images:s.assets.length,revisions:s.revisions.length,spaces:s.workspace.spaces.filter(s=>!(s as {deleted?:boolean}).deleted).length,bytes:s.assets.reduce((n,a)=>n+a.blob.size+(a.poster?.size??0),0)}}
 export async function encodeBackup(snapshot:Snapshot,progress:(message:string)=>void=()=>{}):Promise<Blob>{
  const assets:Descriptor[]=[],parts:Blob[]=[]
  for(const a of snapshot.assets){

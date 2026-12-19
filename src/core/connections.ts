@@ -23,7 +23,7 @@ export function noteConnections(document:JSONContent|undefined):NoteConnection[]
  const data=[...links.values()];cache.set(document,data);return data
 }
 export function noteDirectory(notes:NoteRecord[],id:string){
- const byId=new Map(notes.map(n=>[n.id,n])),selected=byId.get(id)
+ const byId=new Map(notes.filter(n=>!n.deleted).map(n=>[n.id,n])),selected=byId.get(id)
  const outgoing=noteConnections(selected?.document).map(link=>({...link,note:byId.get(link.id)}))
  const incoming=notes.filter(n=>n.id!==id&&!n.trashed&&noteConnections(n.document).some(link=>link.id===id))
   .sort((a,b)=>b.updated.localeCompare(a.updated)||a.id.localeCompare(b.id))

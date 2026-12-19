@@ -21,7 +21,7 @@ export class SyncEngine{
   if(!Number.isSafeInteger(response.head)||response.head<head||!Array.isArray(response.changes)||response.head===head&&response.changes.length)throw Error('Cloud history is invalid. Sync stopped to protect your notes.')
   return {head:response.head,entries:response.head===head&&!response.changes.length?base:combine(base,response.changes)}
  }
- async inspect(){const info=await this.pulled([],0);return {head:info.head,notes:info.entries.filter(e=>e.kind==='note').length,spaces:info.entries.filter(e=>e.kind==='space').length,stats:validateLibrary(info.entries)}}
+ async inspect(){const info=await this.pulled([],0);return {head:info.head,notes:info.entries.filter(e=>e.kind==='note'&&!e.payload.deleted).length,spaces:info.entries.filter(e=>e.kind==='space'&&!e.payload.deleted).length,stats:validateLibrary(info.entries)}}
  async attach(strategy:'merge'|'cloud',expectedHead:number){
   await this.hooks.prepare()
   const current=await this.repo.readSyncSnapshot(),remote=await this.pulled([],0)
@@ -43,7 +43,16 @@ export class SyncEngine{
  private async finishPending(state:SyncState){
   const pending=state.pending;if(!pending)return state
   this.hooks.progress?.('Sending saved changes…')
-  const result=await this.transport.push(pending)
+  let result:Awaited<ReturnType<SyncTransport['push']>>
+  try{result=await this.transport.push(pending)}catch(error){
+   if((error as {code?:string})?.code!=='deleted-record')throw error
+   // An earlier client may have stripped the marker from the saved baseline.
+   // Re-read only tombstones from the complete cloud history without changing
+   // the baseline for unaffected records or clearing durable local edits.
+   const full=await this.pulled([],0),markers=full.entries.filter(e=>(e.kind==='note'||e.kind==='space')&&e.payload.deleted===true)
+   if(!markers.length)throw error
+   return this.repo.writeSyncState({...state,base:combine(state.base,markers),pending:null,confirmedLocalRevision:undefined},state.rev)
+  }
   if(result.ok){
    if(result.head!==pending.head+1)throw Error('Invalid sync acknowledgment')
    const base=combine(state.base,pending.changes)

@@ -1,5 +1,5 @@
 import type {NoteRecord,Asset} from './repository'
-export type SpaceRecord={id:string;name:string;color:string}
+export type SpaceRecord={id:string;name:string;color:string;deleted?:true}
 export type TagRecord={key:string;name:string;color:string}
 export type CloudAsset=Omit<Asset,'blob'|'poster'|'lastUsedAt'> & {posterHash?:string;posterSize?:number;posterMime?:string}
 export type SyncEntry={kind:'note';key:string;payload:NoteRecord}|{kind:'space';key:string;payload:SpaceRecord}|{kind:'tag';key:string;payload:TagRecord}|{kind:'asset';key:string;payload:CloudAsset}

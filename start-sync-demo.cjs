@@ -145,6 +145,7 @@ function createDemoServer({port=8001}={}){
        if(!b||b.length!==a.size||a.posterHash&&(!poster||poster.length!==a.posterSize))return response(res,400,{message:'Referenced image is missing'})
        const previous=staged.get(e.key);if(previous&&JSON.stringify(previous.entry.payload)!==JSON.stringify(a))return response(res,400,{message:'Asset identity immutable'})
       }
+      if(staged.get(e.key)?.entry.payload.deleted===true&&e.payload.deleted!==true)return response(res,400,{message:"Deleted records cannot be restored. Update Kano."})
       staged.set(e.key,{entry:e,version:s.head+1})
      }
      const total=[...staged.values()].reduce((n,e)=>n+Buffer.byteLength(JSON.stringify(e.entry)),0);if(total>16*MIB)return response(res,400,{message:'Cloud text limit reached'})

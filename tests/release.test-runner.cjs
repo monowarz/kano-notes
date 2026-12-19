@@ -28,8 +28,8 @@ const checks=[];function check(label,ok){assert(ok,label);checks.push(label);con
     await b('Light').click();await b('Backup & recovery').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(__dirname,'../docs/release-appearance-mobile-workspace.png')})
     await b('Backup & recovery').click();await page.getByRole('dialog',{name:'Backup & recovery'}).waitFor();check('backup row accessible on short mobile viewport',await b('Create a backup',false).isVisible())
     await b('Close dialog').click();await b('Menu').click();await b('Settings').click()
-    await b('Install & offline').click();await page.getByRole('dialog',{name:'Install & offline'}).waitFor();await page.getByText(/Kano 1.1/).waitFor()
-    check('install experience identifies current release and offline state',await page.getByText(/Kano 1.1/).isVisible())
+    await b('Install & offline').click();await page.getByRole('dialog',{name:'Install & offline'}).waitFor();await page.getByText(/Kano 1.2/).waitFor()
+    check('install experience identifies current release and offline state',await page.getByText(/Kano 1.2/).isVisible())
    }
    if(width===1440){await b('Light').click();await page.screenshot({path:path.join(__dirname,'../docs/release-appearance-desktop.png')});await b('Serif',false).click();check('appearance rerender preserves selected control focus',await page.evaluate(()=>document.activeElement?.dataset.value)==='serif')}
    if(width===320){check('reduced motion disables modal motion',await page.locator('#modal').evaluate(el=>parseFloat(getComputedStyle(el).animationDuration)<.01));await b('Close dialog').click();check('closed phone drawer is excluded from keyboard navigation',await page.locator('#sidebar').evaluate(el=>el.inert))}

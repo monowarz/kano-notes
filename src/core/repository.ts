@@ -60,6 +60,8 @@ export class Repository{
       const dirty=snapshot.notes.filter(n=>!oldMap.has(n.id)||!sameNote(oldMap.get(n.id)!,n))
       for(const note of dirty){
         const previous=oldMap.get(note.id)
+        if(previous?.deleted===true&&note.deleted!==true)throw Error("A permanently deleted note cannot be restored")
+        if(note.deleted===true){await this.db.revisions.where("noteId").equals(note.id).delete();continue}
         if(!previous||!contentChanged(previous,note))continue
         const list=await this.db.revisions.where('noteId').equals(note.id).sortBy('createdAt')
         const newest=list.at(-1)
@@ -206,6 +208,8 @@ export class Repository{
         if([...assetMap.values()].reduce((n,a)=>n+a.blob.size+(a.poster?.size??0),0)>MAX_MEDIA_BYTES)throw Error('Local image storage limit reached. Review unused images or use a backup.')
         for(const note of workspace.notes){
           const previous=oldMap.get(note.id)
+          if(previous?.deleted===true&&note.deleted!==true)throw Error("A permanently deleted note cannot be restored")
+          if(note.deleted===true){await this.db.revisions.where("noteId").equals(note.id).delete();continue}
           if(previous&&contentChanged(previous,note)){
             const list=await this.db.revisions.where('noteId').equals(note.id).sortBy('createdAt')
             await this.db.revisions.put({id:uuid(),noteId:note.id,createdAt:Date.now(),title:previous.title,body:previous.body,document:previous.document})

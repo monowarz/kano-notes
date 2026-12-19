@@ -1,7 +1,7 @@
 import type {Asset,NoteRecord,Snapshot,Workspace} from './repository'
 import type {CloudAsset,SpaceRecord,TagRecord,SyncEntry,SyncTransport} from './sync-types'
 import {MAX_MEDIA_BYTES} from './repository'
-import {validateDocument} from './editor'
+import {validateDocument,emptyDocument} from './editor'
 import {images,markdown,plainText} from './projection'
 import {mediaCheck} from './backup'
 import {MEDIA_LIMITS} from './media'
@@ -27,9 +27,10 @@ export function canonical(value:unknown):string{
 export const equal=(a:unknown,b:unknown)=>canonical(a)===canonical(b)
 export const digest=async(blob:Blob|Uint8Array<ArrayBuffer>)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',blob instanceof Blob?await blob.arrayBuffer():blob)),x=>x.toString(16).padStart(2,'0')).join('')
 const keyOf=(kind:SyncEntry['kind'],key:string)=>kind+':'+key
-const noteFields=['id','title','body','document','plain','created','updated','space','tags','favorite','archived','trashed','daily'] as const
+const noteFields=['id','title','body','document','plain','created','updated','space','tags','favorite','archived','trashed','daily','deleted'] as const
 function cleanNote(raw:NoteRecord):NoteRecord{
  const n={} as NoteRecord;for(const field of noteFields)if(raw[field]!==undefined)(n as Record<string,unknown>)[field]=raw[field]
+ if(n.deleted===true)return {id:n.id,created:n.created,updated:n.updated,title:"",body:"",plain:"",document:emptyDocument(),space:"inbox",tags:[],favorite:false,archived:false,trashed:true,daily:null,deleted:true}
  if(n.document){n.body=markdown(n.document);n.plain=plainText(n.document)}
  return n
 }
@@ -45,7 +46,7 @@ export function validateEntry(entry:SyncEntry):SyncEntry{
  }
  if(entry.kind==='space'){
   need(id(p.id)&&p.id!=='inbox'&&entry.key===keyOf('space',String(p.id))&&str(p.name,100)&&hex(p.color),'Invalid cloud space')
-  return {kind:'space',key:entry.key,payload:{id:p.id as string,name:p.name as string,color:p.color as string}}
+  return {kind:'space',key:entry.key,payload:{id:p.id as string,name:p.name as string,color:p.deleted===true?"#808080":p.color as string,...(p.deleted===true?{name:"Deleted space",deleted:true as const}:{})}}
  }
  if(entry.kind==='tag'){
   need(str(p.key,100)&&str(p.name,40)&&tagKey(p.name)===p.key&&p.key.length>0&&entry.key===keyOf('tag',p.key)&&hex(p.color),'Invalid cloud tag')
@@ -114,6 +115,9 @@ export async function mergeEntries(base:SyncEntry[],local:SyncEntry[],remote:Syn
  let conflicts=0,metadataConflicts=0
  for(const [key,left] of l){
   const before=b.get(key),right=r.get(key)
+  // A permanent deletion dominates stale or concurrent edits on all devices.
+  if(right&&(right.kind==="note"||right.kind==="space")&&right.payload.deleted===true)continue
+  if((left.kind==="note"||left.kind==="space")&&left.payload.deleted===true){out.set(key,left);continue}
   if(!right||equal(right,before)){out.set(key,left);continue}
   if(equal(left,before)||equal(left,right))continue
   if(left.kind==='asset'&&right.kind==='asset'){if(left.payload.hash===right.payload.hash&&left.payload.posterHash===right.payload.posterHash&&left.payload.mime===right.payload.mime&&left.payload.width===right.payload.width&&left.payload.height===right.payload.height)continue;throw Error('An image ID has different bytes on two devices. No changes were overwritten.')}
@@ -145,7 +149,7 @@ export async function mergeEntries(base:SyncEntry[],local:SyncEntry[],remote:Syn
  for(const e of conflictCopies)out.set(e.key,e)
  // Same tag name may be capitalized differently; use the shared registry's name.
  const tags=new Map([...out.values()].filter((e):e is Extract<SyncEntry,{kind:'tag'}>=>e.kind==='tag').map(e=>[e.payload.key,e.payload.name]))
- for(const [k,e] of out)if(e.kind==='note'){const names=[...new Set(e.payload.tags.map(t=>tags.get(tagKey(t))??t))];out.set(k,{...e,payload:{...e.payload,tags:names}})}
+ for(const [k,e] of out)if(e.kind==='note'){const names=[...new Set(e.payload.tags.map(t=>tags.get(tagKey(t))??t))];const space=out.get(keyOf("space",String(e.payload.space)));out.set(k,{...e,payload:{...e.payload,tags:names,...(space?.kind==="space"&&space.payload.deleted===true?{space:"inbox"}:{})}})}
  const entries=[...out.values()];validateLibrary(entries);return {entries,conflicts,metadataConflicts}
 }
 export function changesFrom(base:SyncEntry[],desired:SyncEntry[]){const old=mapEntries(base);return desired.filter(x=>!equal(x,old.get(x.key)))}
@@ -153,8 +157,9 @@ export function workspaceFrom(entries:SyncEntry[],previous:Workspace):Workspace{
  const map=mapEntries(entries),values=[...map.values()]
  const notes=values.filter((x):x is Extract<SyncEntry,{kind:'note'}>=>x.kind==='note').map(x=>x.payload)
  const spaces=values.filter((x):x is Extract<SyncEntry,{kind:'space'}>=>x.kind==='space').map(x=>x.payload)
+ for(const n of notes)if(spaces.some(s=>s.id===n.space&&s.deleted===true))n.space="inbox"
  const tagLibrary=values.filter((x):x is Extract<SyncEntry,{kind:'tag'}>=>x.kind==='tag').map(x=>x.payload)
- return {...previous,notes,spaces,tagLibrary,lastId:notes.some(n=>n.id===previous.lastId)?previous.lastId:undefined}
+ return {...previous,notes,spaces,tagLibrary,lastId:notes.some(n=>n.id===previous.lastId&&!n.deleted)?previous.lastId:undefined}
 }
 export async function obtainAssets(entries:SyncEntry[],snapshot:Snapshot,transport:SyncTransport,cache:DescriptorCache,replace=false){
  const map=mapEntries(entries),used=new Set<string>()

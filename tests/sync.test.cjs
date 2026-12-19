@@ -77,3 +77,39 @@ test('media sync transfers blob bytes with verified digest and rejects corrupt r
  const f=new SyncEngine(b,t,'account');await assert.rejects(f.attach('cloud',t.head),/damaged backup image|checksum/);assert.equal(await b.db.assets.count(),0);assert.equal(await b.recoveryInfo(),null)
  t.media.set(key,orig);await f.attach('cloud',t.head);assert.deepEqual(await (await b.getAsset(asset.id)).blob.arrayBuffer(),await blob.arrayBuffer())
 }))
+test('permanent deletion wins against concurrent offline edits, clears history, and does not resurrect on sync',()=>withRepos(async(a,b)=>{
+ const t=new MemoryTransport(),[e,f]=await connect(a,b,t)
+ const one=await a.load(),two=await b.load(),id=one.notes[0].id
+ edit(one,'Checkpoint before deleting');await a.commit(one)
+ const n=one.notes[0];Object.assign(n,{deleted:true,trashed:true,archived:false,title:'',body:'',plain:'',document:{type:'doc',content:[{type:'paragraph'}]},space:'inbox',favorite:false,daily:null,tags:[]})
+ await a.commit(one);assert.equal((await a.listRevisions(id)).length,0)
+ edit(two,'Stale offline writing');await b.commit(two);await e.cycle();await f.cycle();await e.cycle()
+ for(const repo of [a,b]){const w=await repo.load();assert.equal(w.notes.length,1);assert.equal(w.notes[0].deleted,true);assert.equal(w.notes[0].body,'');assert.equal((await repo.listRevisions(id)).length,0)}
+ assert.equal(note([...t.records.values()].map(x=>x.entry)).payload.deleted,true)
+}))
+test('space deletion is irreversible and concurrent moves into deleted space resolve to Inbox',async()=>{
+ const w=workspace(),base=await localEntries(snap(w)),l=clone(w),r=clone(w),id=w.spaces[0].id
+ Object.assign(l.spaces.find(x=>x.id===id),{deleted:true,name:'Deleted space',color:'#808080'})
+ l.notes[0].space='inbox';r.notes[0].space=id;edit(r,'Another device edit')
+ const result=await mergeEntries(base,await localEntries(snap(l)),await localEntries(snap(r)))
+ assert.equal(result.entries.find(e=>e.key==='space:'+id).payload.deleted,true)
+ assert.equal(note(result.entries).payload.space,'inbox');assert.equal(note(result.entries).payload.body,'Another device edit')
+})
+test('two devices independently deleting the same note converge to the cloud marker',async()=>{
+ const w=workspace(),base=await localEntries(snap(w)),l=clone(w),r=clone(w)
+ l.notes[0].deleted=true;r.notes[0].deleted=true;l.notes[0].updated='2026-12-17T11:00:00Z';r.notes[0].updated='2026-12-17T10:00:00Z'
+ const result=await mergeEntries(base,await localEntries(snap(l)),await localEntries(snap(r)))
+ assert.equal(note(result.entries).payload.updated,r.notes[0].updated)
+})
+test('stale pending write from older client is rejected then recovered using cloud tombstones',()=>withRepos(async(a,b)=>{
+ const t=new MemoryTransport(),[e,f]=await connect(a,b,t)
+ const one=await a.load(),two=await b.load(),id=one.notes[0].id
+ Object.assign(one.notes[0],{deleted:true,trashed:true,title:'',body:'',plain:'',document:{type:'doc',content:[{type:'paragraph'}]},space:'inbox',tags:[],favorite:false,archived:false,daily:null})
+ await a.commit(one);await e.cycle()
+ // Simulate old-client sync state that had stripped deletion marker and queued a stale write.
+ const state=await b.syncState();const remote=await t.pull(0);const stripped=remote.changes.map(x=>x.kind==='note'?{...x,payload:{...x.payload,deleted:undefined}}:x)
+ edit(two,'Stale old client');await b.commit(two);const oldChanges=await localEntries(snap(two)),stale=note(oldChanges)
+ await b.writeSyncState({...state,head:remote.head,base:stripped,pending:{head:remote.head,opId:crypto.randomUUID(),changes:[stale]}},state.rev)
+ const push=t.push.bind(t);t.push=async p=>{if(p.changes.some(e=>e.kind==='note'&&e.payload.deleted!==true&&t.records.get(e.key)?.entry.payload.deleted===true))throw Object.assign(Error('Deleted record cannot be restored'),{code:'deleted-record'});return push(p)}
+ assert.equal(await f.cycle(),'synced');assert.equal((await b.load()).notes.find(n=>n.id===id).deleted,true)
+}))

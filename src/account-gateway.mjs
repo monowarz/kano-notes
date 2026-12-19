@@ -7,6 +7,7 @@ const art={initials:['Initials','#dcebe0',''],leaf:['Leaf','#d7ead8','<path d="M
 const blank=()=>C.normalizeProfile(null),initials=n=>(n.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]||'').join('').toUpperCase()||'K')
 const lock=fn=>navigator.locks?.request?navigator.locks.request('kano-cloud-sync-v4',fn):fn()
 const contextKey='kano-active-account-changed'
+async function stablePhoto(blob){if(!blob)return '';try{const url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(typeof r.result==='string'?r.result:'');r.onerror=reject;r.readAsDataURL(blob)});const image=new Image();image.src=url;await image.decode();return url}catch{return ''}}
 function avatarMarkup(p,photoURL='',fallback='K'){
  const a=art[p.avatar]||art.initials,initial=initials(p.name||fallback)
  return photoURL?'<span class="profile-face"><img alt="" src="'+escape(photoURL)+'"></span>':'<span class="profile-face" style="--profile-bg:'+a[1]+'">'+(a[2]?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+a[2]+'</svg>':escape(initial))+'</span>'
@@ -39,7 +40,7 @@ export async function mountAccountGateway(config,mount){
  const directory=new AccountDirectory(),root=document.createElement('main')
  root.id='account-gate';root.className='account-gate';document.body.append(root)
  const mark=document.querySelector('.brandmark').innerHTML
- let busy=false,active=null,repo=null,profile=blank(),photoURL='',mode='signin',legacyAvailable=false,workspaceMounted=false,guard=null,authEmail='',profileDialog=null,switching=false
+ let profileLoading=null,busy=false,active=null,repo=null,profile=blank(),photoURL='',mode='signin',legacyAvailable=false,workspaceMounted=false,guard=null,authEmail='',profileDialog=null,switching=false
  const channel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('kano-account-gateway-v1'):null
  function broadcast(){channel?.postMessage('changed');try{localStorage.setItem(contextKey,crypto.randomUUID())}catch{}}
  async function onContextChanged(){
@@ -98,22 +99,24 @@ export async function mountAccountGateway(config,mount){
  }
  async function loadProfile(refresh=true){
   if(!active)return
-  const cached=await directory.profiles.get(active.binding)
-  profile=cached?.profile||blank()
-  if(photoURL){URL.revokeObjectURL(photoURL);photoURL=''}
-  if(cached?.photo&&profile.photo)photoURL=URL.createObjectURL(cached.photo)
-  if(refresh&&navigator.onLine){
-   try{
-    await lock(async()=>{
+  if(profileLoading)return profileLoading
+  profileLoading=(async()=>{
+   const binding=active.binding,cached=await directory.profiles.get(binding)
+   if(cached){profile=cached.profile;photoURL=profile.photo?await stablePhoto(cached.photo):'';renderIdentity()}
+   if(refresh&&navigator.onLine){
+    try{await lock(async()=>{
      const client=await currentClient(),next=await client.getProfile()
-     let photo=cached?.profile.photo?.hash===next.photo?.hash?cached?.photo:undefined
-     if(next.photo&&!photo){try{photo=await client.download(next.photo.hash,next.photo.mime,next.photo.size)}catch(e){console.warn('Profile photo unavailable:',e.message)}}
-     await directory.profiles.put({binding:active.binding,profile:next,photo})
-     profile=next;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=photo?URL.createObjectURL(photo):''
-    })
-   }catch(e){console.warn('Profile refresh unavailable:',e.message)}
-  }
-  renderIdentity()
+     // Re-read inside the lock: a profile save may have completed while this refresh waited.
+     const latest=await directory.profiles.get(binding)
+     let photo=next.photo&&latest?.profile.photo?.hash===next.photo.hash?latest.photo:undefined
+     if(next.photo&&(!photo||!await stablePhoto(photo))){try{photo=await client.download(next.photo.hash,next.photo.mime,next.photo.size)}catch(e){console.warn('Profile photo unavailable:',e.message)}}
+     await directory.profiles.put({binding,profile:next,photo})
+     profile=next;photoURL=await stablePhoto(photo)
+    })}catch(e){console.warn('Profile refresh unavailable:',e.message)}
+   }
+   renderIdentity()
+  })().finally(()=>{profileLoading=null})
+  return profileLoading
  }
  function renderIdentity(){
   let el=document.querySelector('#sidebar .account-avatar');const name=document.querySelector('#sidebar .account-text strong'),sub=document.querySelector('#sidebar .account-text span')
@@ -144,9 +147,9 @@ export async function mountAccountGateway(config,mount){
      const saved=await client.updateProfile(next),old=await directory.profiles.get(active.binding)
      const photo=saved.photo?(pending|| (old?.profile.photo?.hash===saved.photo.hash?old.photo:await client.download(saved.photo.hash,saved.photo.mime,saved.photo.size))):undefined
      await directory.profiles.put({binding:active.binding,profile:saved,photo});profile=saved
-     if(photoURL)URL.revokeObjectURL(photoURL);photoURL=photo?URL.createObjectURL(photo):''
+     photoURL=await stablePhoto(photo)
     })
-    renderIdentity();out.textContent='Profile saved.';out.dataset.error='false'
+    renderIdentity();dlg.querySelector('.profile-preview').innerHTML=avatarMarkup(profile,photoURL,active.email)+'<div><strong>'+escape(profile.name)+'</strong><small>'+escape(active.email)+'</small></div>';out.textContent='Profile saved.';out.dataset.error='false'
    }catch(error){out.textContent=error.message;out.dataset.error='true'}finally{busy=false;btn.disabled=false}
   }
  }
