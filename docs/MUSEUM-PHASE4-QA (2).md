@@ -1,0 +1,11 @@
+# Kano 1.6.0 validation record
+- TypeScript type check and production release build.
+- 141 automated unit tests (including 7 table tests for all ten starting points, type/bound validation, CSV escaping, concurrent merge, portable package and full backup).
+- Table browser suite covers ten starting points, board drag, table numbers, calendar, linking saved Library items, CSV, offline save/reconnect, five independent signups with second-device reads, mobile page width, old-client omission protection, and absence of runtime errors.
+- Existing browser suites executed: standalone, browser, PWA, hosting, account, refinement, museum foundation, library, sources, curation, transfer, connections, sync, share, collaboration and release.
+- Final targeted table suite after the last table-specific performance refinement.
+- Verified installed manifest graph (70 packages) and clean offline npm ci --dry-run resolution, retaining rope-sequence 1.3.4. No fresh online npm ci was performed.
+- Production artifact hashes, canonical URLs, SRI and isolated recovery checks passed.
+- Five-account runs use the local Supabase-compatible demo (not production accounts). Actual owner project access, email verification, real RLS policies, and hardware iOS/Android are not exercised here.
+- The additive 07 PostgreSQL migration includes self-checks using temporary records. It must be run in the owner's Supabase SQL editor; no actual PostgreSQL instance was available in the local test environment.
+- Existing release CI will execute all suites again before publishing the exact artifact and checking the live deployment.

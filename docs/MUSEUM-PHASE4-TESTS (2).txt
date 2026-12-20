@@ -1,0 +1,67 @@
+Kano 1.6.0 release checks
+
+✔ titleless card portable package preserves missing title (1.098981ms)
+ℹ tests 141
+ℹ suites 0
+ℹ pass 141
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1863.168642
+
+Browser regression exits:
+transfer=0
+pwa=0
+browser=0
+account=0
+sync=0
+museum-sources=0
+museum-curation=0
+standalone=0
+hosting=0
+release=0
+share=0
+collaboration=0
+connections=0
+refinement=0
+museum-foundation=0
+museum-library=0
+
+Table suite (29 successful checks in pre-cache-refinement run):
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.6.0 test:museum-tables
+> node tests/museum-tables.test-runner.cjs
+
+PASS template chooser 1
+PASS created planning row 1
+PASS linked Library item
+PASS custom property
+PASS typed number
+PASS calendar rendered
+PASS board drag changes group
+PASS CSV download
+PASS template chooser 2
+PASS created planning row 2
+PASS template chooser 3
+PASS created planning row 3
+PASS template chooser 4
+PASS created planning row 4
+PASS template chooser 5
+PASS created planning row 5
+PASS account isolation and second device 1
+PASS restored row 1
+PASS mobile no page overflow
+PASS account isolation and second device 2
+PASS restored row 2
+PASS account isolation and second device 3
+PASS restored row 3
+PASS account isolation and second device 4
+PASS restored row 4
+PASS account isolation and second device 5
+PASS restored row 5
+PASS legacy omission preserves table
+PASS no runtime errors
+
+Final cache refinement: rebuild, unit test, artifact check and targeted table browser suite run separately. See QA and deployment guide.
