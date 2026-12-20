@@ -20,6 +20,10 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms)),sha=bytes=>'sha256-'+crypto.crea
  const shell=await fetch(url,{cache:'no-store'})
  assert(shell.headers.get('content-security-policy')?.includes("frame-ancestors 'none'"),'Missing production CSP header')
  console.log('PASS actual hosted release bytes, canonical paths and security header')
+ const invalidPreview=await fetch(new URL('api/source-preview?id=invalid',url),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)})
+ assert.equal(invalidPreview.status,400,'The narrowly scoped source-preview Worker route was not deployed or is not validating IDs')
+ assert(invalidPreview.headers.get('content-type')?.includes('application/json'),'Source API must return JSON, not the app shell')
+ console.log('PASS hosted source-preview validation route (no external provider call)')
  const exe=process.env.KANO_CHROMIUM||await(await import('@sparticuz/chromium')).default.executablePath(),browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
  try{
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true})

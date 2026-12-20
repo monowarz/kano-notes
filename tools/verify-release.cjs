@@ -9,5 +9,5 @@ function run(cmd,args){
 for(const script of ['check','build'])run(npm,['run',script])
 run(process.execPath,['tools/check-artifact.cjs'])
 run(npm,['test'])
-for(const suite of ['standalone','browser','pwa','hosting','account','refinement','museum-foundation','museum-library','transfer','connections','sync','share','collaboration','release'])run(npm,['run','test:'+suite])
+for(const suite of ['standalone','browser','pwa','hosting','account','refinement','museum-foundation','museum-library','museum-sources','transfer','connections','sync','share','collaboration','release'])run(npm,['run','test:'+suite])
 console.log('\nAll release gates passed. No deploy was performed by this command.')

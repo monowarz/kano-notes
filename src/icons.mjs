@@ -7,4 +7,6 @@ ICONS.Network=[['rect',{x:'9',y:'2',width:'6',height:'6',rx:'1.5'}],['rect',{x:'
 ICONS.Share2=[['circle',{cx:'18',cy:'5',r:'3'}],['circle',{cx:'6',cy:'12',r:'3'}],['circle',{cx:'18',cy:'19',r:'3'}],['path',{d:'m8.7 10.5 6.6-4M8.7 13.5l6.6 4'}]];
 
 ICONS.StickyNote=[['path',{d:'M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9l7-7V5a2 2 0 0 0-2-2h-3Z'}],['path',{d:'M14 21v-5a2 2 0 0 1 2-2h5'}],['path',{d:'M7 8h10M7 12h6'}]];
+ICONS.Play=[['path',{d:'M8 5.5v13l11-6.5z'}]];
+ICONS.Download=[['path',{d:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4'}]];
 export { ICONS };

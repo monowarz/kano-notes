@@ -1,0 +1,57 @@
+const {test}=require('node:test'),a=require('node:assert/strict')
+const C=require('./generated/museum-source.js'),M=require('../src/model.js')
+const {localEntries,mergeEntries,validateEntry}=require('./generated/sync-records.js')
+const {encodeBackup,decodeBackup}=require('./generated/backup.js')
+const {exportNotePackage,importNoteFiles,exportNoteMarkdown}=require('./generated/transfer.js')
+const link={version:1,type:'link',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',preview:'ready',author:'Example creator',moments:[{id:'moment-1',seconds:35,text:'A thought'}]}
+const tiny=Buffer.from('%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n')
+const pdf={version:1,type:'pdf',filename:'test.pdf',data:tiny.toString('base64')}
+const state=()=>{const workspace=M.defaults();workspace.notes=[];workspace.spaces=[];workspace.tagLibrary=[];const n=M.create(workspace,'inbox',{title:'My source',document:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Reflection'}]}]},body:'Reflection',plain:'Reflection',museumSource:structuredClone(link),itemType:'document'});return {workspace,n}}
+test('source classification validates host, video IDs and credentials; no arbitrary embed allowed',()=>{
+ for(const url of ['https://youtu.be/dQw4w9WgXcQ','https://youtube.com/shorts/dQw4w9WgXcQ','https://www.youtube.com/watch?v=dQw4w9WgXcQ'])a.equal(C.parseSourceURL(url).videoId,'dQw4w9WgXcQ')
+ for(const url of ['https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ','https://notyoutube.com/watch?v=dQw4w9WgXcQ','https://youtube.com/watch?v=bad','https://youtube.com:123/watch?v=dQw4w9WgXcQ'])a.equal(C.parseSourceURL(url).videoId,undefined)
+ for(const url of ['javascript:alert(1)','data:text/html,x','https://youtube.com@evil.test/','https://user:pass@youtube.com/','file:///tmp/x','https://example.com/a b'])a.throws(()=>C.parseSourceURL(url))
+ a.equal(C.parseSourceURL('https://www.instagram.com/p/test/').provider,'instagram')
+ a.equal(C.parseSourceURL('https://vm.tiktok.com/test/').provider,'tiktok')
+ a.equal(C.parseSourceURL('https://x.com/user/status/1').provider,'x')
+ a.equal(C.youtubeEmbed(link.url,35),'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=35')
+ a.throws(()=>C.youtubeEmbed('https://evil.test/'))
+})
+test('source schema and PDF limits reject invalid input, preserve exact bytes',async()=>{
+ a(C.validateMuseumSource(link));a(C.validateMuseumSource(pdf));a(C.validateMuseumSource({version:1,type:'image',filename:'test.png'}))
+ for(const changed of [{...link,extra:1},{...link,url:'javascript:x'},{...link,url:'https://evil.test/',preview:'ready'},{...link,moments:[link.moments[0],link.moments[0]]},{...link,moments:[{id:'x',seconds:360000,text:'x'}]},{...pdf,data:'not-pdf'},{...pdf,filename:'../x.pdf'}])a.equal(C.validateMuseumSource(changed),false)
+ a.equal(await C.preparePDF(new Blob([tiny])),pdf.data)
+ a.deepEqual(Buffer.from(await C.pdfBlob(pdf.data).arrayBuffer()),tiny)
+ await a.rejects(C.preparePDF(new Blob([new Uint8Array(C.MAX_PDF_BYTES+1)])),/1 MiB/)
+ await a.rejects(C.preparePDF(new Blob(['not pdf'])))
+ a.equal(C.parseTimestamp('1:02:03'),3723);a.equal(C.timestampLabel(3723),'1:02:03');a.throws(()=>C.parseTimestamp('1:99'))
+})
+test('source sync merges independent reflection/title and moment changes; tombstone removes payload',async()=>{
+ const {workspace,n}=state(),snap={workspace,assets:[],revisions:[]}
+ const base=await localEntries(snap),left=structuredClone(base),right=structuredClone(base)
+ left[0].payload.title='Changed title';right[0].payload.museumSource.moments.push({id:'moment-2',seconds:90,text:'Next thought'})
+ const merged=await mergeEntries(base,left,right)
+ a.equal(merged.conflicts,0);a.equal(merged.entries[0].payload.title,'Changed title');a.equal(merged.entries[0].payload.museumSource.moments.length,2)
+ a.throws(()=>validateEntry({...base[0],payload:{...base[0].payload,museumSource:{...link,url:'javascript:foo'}}}),/Invalid museum source/)
+ n.deleted=true;const gone=await localEntries(snap);a.equal(gone[0].payload.museumSource,undefined)
+})
+test('PDF and video records survive backup, portable Markdown ZIP and single Markdown export',async()=>{
+ const {workspace,n}=state(),other=M.create(workspace,'inbox',{...n,id:'test-pdf',museumSource:pdf,title:'PDF'})
+ const backup=await encodeBackup({workspace,assets:[],revisions:[]}),restored=await decodeBackup(backup)
+ a.deepEqual(restored.snapshot.workspace.notes.find(x=>x.id===n.id).museumSource,link)
+ a.deepEqual(restored.snapshot.workspace.notes.find(x=>x.id==='test-pdf').museumSource,pdf)
+ const pkg=await exportNotePackage([n,other],[],workspace)
+ const imported=await importNoteFiles([new File([pkg.blob],'sources.zip')])
+ a.deepEqual(imported.notes[0].museumSource,link);a.deepEqual(imported.notes[1].museumSource,pdf)
+ a.match(await exportNoteMarkdown(n).text(),/youtube\.com/);a.match(await exportNoteMarkdown(n).text(),/A thought/)
+ a.equal(M.itemType(n),'link');a.equal(M.itemType(other),'pdf');a.equal(M.search(workspace,'A thought')[0].id,n.id)
+})
+test('fixed preview Worker rejects arbitrary requests and returns sanitized metadata only',async()=>{
+ const {sourcePreview}=await import('../source-preview-worker.mjs')
+ let calls=0;const fetcher=async url=>{calls++;a.equal(url.hostname,'www.youtube.com');a.equal(url.pathname,'/oembed');a.equal(url.searchParams.get('url'),link.url);return Response.json({title:'Public video',author_name:'Creator',html:'<script>bad</script>',thumbnail_url:'https://evil.test/'})}
+ const origin='https://kano.example',req=path=>new Request(origin+path)
+ for(const path of ['/api/source-preview?url=https://evil.test','/api/source-preview?id=invalid','/api/source-preview?id=dQw4w9WgXcQ&evil=1','/api/other?id=dQw4w9WgXcQ'])a.equal((await sourcePreview(req(path),{fetcher})).status,400)
+ a.equal(calls,0);a.equal((await sourcePreview(new Request(origin+'/api/source-preview?id=dQw4w9WgXcQ',{headers:{Origin:'https://evil.test'}}),{fetcher})).status,403)
+ const res=await sourcePreview(req('/api/source-preview?id=dQw4w9WgXcQ'),{fetcher});a.equal(res.status,200);a.deepEqual(await res.json(),{title:'Public video',author:'Creator'});a.equal(calls,1)
+ a.equal((await sourcePreview(req('/api/source-preview?id=dQw4w9WgXcQ'),{fetcher:async()=>new Response('x'.repeat(33000),{headers:{'content-type':'application/json'}})})).status,502)
+})

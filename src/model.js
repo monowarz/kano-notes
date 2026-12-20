@@ -87,13 +87,13 @@ const KanoModel = (() => {
  const liveSpaces=s=>s.spaces.filter(x=>!x.deleted);
  const byId=(s,id)=>s.notes.find(n=>n.id===id&&!n.deleted);
  const spaceById=(s,id)=>liveSpaces(s).find(x=>x.id===id)||{id:'inbox',name:'Inbox',color:'#79948b'};
- const itemType=n=>n?.itemType==='card'&&!n.daily?'card':'document';
+ const itemType=n=>!n?.daily&&['link','image','pdf'].includes(n?.museumSource?.type)?n.museumSource.type:n?.itemType==='card'&&!n.daily?'card':'document';
  const title=n=>n.title.trim()||(itemType(n)==='card'?(String(n.document?.content?.[0]?.content?.map(t=>t.text||'').join('')||n.plain||n.body||'').trim().split(/\n/)[0].slice(0,72)||'Untitled card'):'Untitled note');
  const excerpt=n=>(typeof n.plain==='string'?n.plain:n.body).replace(/^#{1,6}\s+/gm,'').replace(/^\s*[-*>]\s*(\[[ xX]\]\s*)?/gm,'').replace(/[*_\x60#]/g,'').trim().replace(/\s+/g,' ')||'Start writing…';
  const words=n=>(typeof n.plain==='string'?n.plain:n.body).trim()?(typeof n.plain==='string'?n.plain:n.body).trim().split(/\s+/).filter(x=>!/^[-#>*]+$/.test(x)).length:0;
  function filtered(s,view,q=''){
   let notes=s.notes.filter(n=>!n.deleted&&(view==='trash'?n.trashed:view==='archive'?n.archived&&!n.trashed:active(n)&&(view==='all'||(view==='inbox'&&n.space==='inbox')||(view==='favorites'&&n.favorite)||(view==='today'&&n.daily===localDate())||view==='space:'+n.space)));
-  const search=q.trim().toLowerCase();if(search)notes=notes.filter(n=>[title(n),n.plain??n.body,n.body,n.tags.join(' '),spaceById(s,n.space).name].join(' ').toLowerCase().includes(search));
+  const search=q.trim().toLowerCase();if(search)notes=notes.filter(n=>[title(n),n.plain??n.body,n.body,n.tags.join(' '),n.museumSource?.url,n.museumSource?.filename,n.museumSource?.author,n.museumSource?.moments?.map(m=>m.text).join(' '),spaceById(s,n.space).name].join(' ').toLowerCase().includes(search));
   return notes.sort((a,b)=>s.settings.sort==='title'?title(a).localeCompare(title(b)):s.settings.sort==='created'?Date.parse(b.created)-Date.parse(a.created):Date.parse(b.updated)-Date.parse(a.updated));
  }
  const search=(s,q)=>filtered(s,'all',q);

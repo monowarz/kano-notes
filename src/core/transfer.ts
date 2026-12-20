@@ -6,6 +6,7 @@ import {importMarkdownText,markdownFile,type ImportResult,type ImportedNote} fro
 import {importDocx,exportDocx} from './docx-transfer'
 import {uuid} from './identity'
 import {noteConnections} from './connections'
+import {validateMuseumSource,preparePDF,pdfBlob,MAX_PDF_BYTES,timestampLabel,type MuseumSource} from './museum-source'
 export const TRANSFER_LIMITS={notes:200,input:128*1048576,media:100*1048576}
 const utf8=new TextDecoder('utf-8',{fatal:true})
 export function portableStem(title:string){
@@ -27,14 +28,28 @@ async function fileText(file:Blob,name:string):Promise<ImportResult>{
 export async function importNoteZip(file:Blob,progress:(status:string)=>void=()=>{}):Promise<ImportResult>{
  const zip=await ZipReader.open(file),names=zip.names(),paths=names.filter(n=>!(zip.has('kano-manifest.json')&&n==='README.txt')&&/\.(md|markdown|txt|docx)$/i.test(n)&&!n.split('/').some(s=>s.startsWith('.')||s==='__MACOSX'))
  if(!paths.length||paths.length>TRANSFER_LIMITS.notes)throw Error('ZIP must contain between 1 and 200 Markdown, text or Word files.')
- const result:ImportResult={notes:[],assets:[],warnings:[]},assets=new Map<string,Asset>(),metadata=new Map<string,{tags?:ImportedNote['tags'];itemType?:ImportedNote['itemType'];untitled?:boolean}>()
+ const result:ImportResult={notes:[],assets:[],warnings:[]},assets=new Map<string,Asset>(),metadata=new Map<string,{tags?:ImportedNote['tags'];itemType?:ImportedNote['itemType'];untitled?:boolean;museumSource?:MuseumSource}>()
  if(zip.has('kano-manifest.json'))try{
   const m=JSON.parse(await zip.text('kano-manifest.json',1048576))
   if(m?.format!=='kano-notes'||m.version!==1||!Array.isArray(m.notes)||m.notes.length>TRANSFER_LIMITS.notes)throw Error('Invalid manifest')
   for(const n of m.notes){
    if(typeof n.path!=='string'||!paths.includes(n.path)||metadata.has(n.path))throw Error('Invalid manifest note')
    const tags=Array.isArray(n.tags)?n.tags.slice(0,100).flatMap((t:unknown)=>{const tag=t as {name?:unknown;color?:unknown};return typeof tag?.name==='string'&&tag.name.trim()&&tag.name.length<=40?[{name:tag.name,...(typeof tag.color==='string'&&/^#[a-f\d]{6}$/i.test(tag.color)?{color:tag.color}:{})}]:[]}):undefined
-   metadata.set(n.path,{tags,...(n.itemType==='card'?{itemType:'card' as const,untitled:n.untitled===true}:{})})
+   let museumSource:MuseumSource|undefined
+   if(n.museumSourcePath!==undefined){
+    try{
+     if(typeof n.museumSourcePath!=='string'||!/^sources\/[0-9]{4}\.json$/.test(n.museumSourcePath)||!zip.has(n.museumSourcePath))throw Error('Invalid source metadata path')
+     const source=JSON.parse(await zip.text(n.museumSourcePath,256*1024))
+     if(source?.type==='pdf'){
+      const pdfPath=n.museumSourcePath.replace(/\.json$/,'.pdf')
+      if(!zip.has(pdfPath))throw Error('PDF missing')
+      source.data=await preparePDF(new Blob([await zip.get(pdfPath,MAX_PDF_BYTES)]))
+     }
+     if(!validateMuseumSource(source)||n.itemType==='card')throw Error('Invalid source metadata')
+     museumSource=source
+    }catch{result.warnings.push('A source attachment or metadata could not be imported. Its reflection was kept as a document.')}
+   }
+   metadata.set(n.path,{tags,museumSource,...(n.itemType==='card'?{itemType:'card' as const,untitled:n.untitled===true}:{})})
   }
  }catch{metadata.clear();result.warnings.push('Package metadata could not be read. Document text and supported images can still be imported.')}
  const foundMedia=new Set<string>(),noteIds=new Map(paths.map(path=>[path,uuid()]))
@@ -42,7 +57,7 @@ export async function importNoteZip(file:Blob,progress:(status:string)=>void=()=
   const path=paths[i];progress('Reading document '+(i+1)+' of '+paths.length+'…')
   if(/\.docx$/i.test(path)){
    const nested=await importDocx(new Blob([await zip.get(path,32*1048576)]),path)
-   for(const note of nested.notes){const meta=metadata.get(path);if(meta?.tags)note.tags=meta.tags;if(meta?.itemType)note.itemType=meta.itemType;if(meta?.untitled)note.title='';note.importId=noteIds.get(path);result.notes.push(note)}result.assets.push(...nested.assets);result.warnings.push(...nested.warnings)
+   for(const note of nested.notes){const meta=metadata.get(path);if(meta?.tags)note.tags=meta.tags;if(meta?.itemType)note.itemType=meta.itemType;if(meta?.museumSource)note.museumSource=meta.museumSource;if(meta?.untitled)note.title='';note.importId=noteIds.get(path);result.notes.push(note)}result.assets.push(...nested.assets);result.warnings.push(...nested.warnings)
   }else{
    const text=await zip.text(path,1048576)
    const parsed=await importMarkdownText(text,path,async(target,alt)=>{
@@ -53,6 +68,7 @@ export async function importNoteZip(file:Blob,progress:(status:string)=>void=()=
    },target=>{const resolved=resolvePackagePath(path,target);return resolved&&resolved!==path?noteIds.get(resolved)??null:null})
    parsed.note.importId=noteIds.get(path)
    if(metadata.get(path)?.itemType)parsed.note.itemType=metadata.get(path)!.itemType
+   if(metadata.get(path)?.museumSource)parsed.note.museumSource=metadata.get(path)!.museumSource
    if(metadata.get(path)?.untitled)parsed.note.title=''
    if(metadata.get(path)?.tags)parsed.note.tags=metadata.get(path)!.tags
    result.notes.push(parsed.note);result.warnings.push(...parsed.warnings)
@@ -75,12 +91,20 @@ export async function importNoteFiles(files:File[],progress:(status:string)=>voi
  }
  return combine(results)
 }
-export const exportNoteMarkdown=(note:NoteRecord)=>{if(!note.document)throw Error('Missing note document');return new Blob([markdownFile(note.title,note.document)],{type:'text/markdown;charset=utf-8'})}
-export const exportNoteWord=exportDocx
+// Single documents retain a readable source reference. Full packages preserve the exact reflection
+// and put canonical metadata and binary PDF files beside it for lossless Kano re-import.
+function withSourceReference(note:NoteRecord):NoteRecord{
+ if(!note.document||!validateMuseumSource(note.museumSource))return note
+ const s=note.museumSource
+ const lines=s.type==='link'?[s.url,...(s.author?[s.author]:[]),...s.moments.map(m=>timestampLabel(m.seconds)+' — '+m.text)]:[s.filename,...(s.type==='pdf'?['PDF stored separately; export a Kano ZIP or full backup to retain the original file.']:[])]
+ return {...note,document:{...note.document,content:[...(note.document.content||[]),{type:'heading',attrs:{level:2},content:[{type:'text',text:'Source'}]},...lines.map(text=>({type:'paragraph',content:[{type:'text',text}]}))]}}
+}
+export const exportNoteMarkdown=(note:NoteRecord)=>{if(!note.document)throw Error('Missing note document');const n=withSourceReference(note);return new Blob([markdownFile(n.title,n.document!)],{type:'text/markdown;charset=utf-8'})}
+export async function exportNoteWord(note:NoteRecord,assets:Asset[]){const result=await exportDocx(withSourceReference(note),assets);if(note.museumSource?.type==='pdf')result.warnings.push('The original PDF is not embedded in Word; export a ZIP or full backup to retain it.');return result}
 export async function exportNotePackage(notes:NoteRecord[],assets:Asset[],workspace:Workspace,format:'markdown'|'word'='markdown',progress:(message:string)=>void=()=>{}):Promise<{blob:Blob;warnings:string[]}>{
  if(!notes.length||notes.length>TRANSFER_LIMITS.notes)throw Error('Choose 1–200 notes for an export. Use a backup for larger libraries.')
  const fileList:ZipFile[]=[],assetMap=new Map(assets.map(a=>[a.id,a])),used=new Map<string,string>(),warnings=new Set<string>()
- const manifest:{format:string;version:number;notes:{path:string;tags:{name:string;color?:string}[];sourceSpace?:string;itemType?:ImportedNote['itemType'];untitled?:boolean}[]}={format:'kano-notes',version:1,notes:[]}
+ const manifest:{format:string;version:number;notes:{path:string;tags:{name:string;color?:string}[];sourceSpace?:string;itemType?:ImportedNote['itemType'];untitled?:boolean;museumSourcePath?:string}[]}={format:'kano-notes',version:1,notes:[]}
  const tagLib=workspace.tagLibrary as {name:string;color:string;key:string}[],spaces=workspace.spaces as {id:string;name:string}[]
  const imgPath=(id:string)=>{let path=used.get(id);if(path)return '../'+path.split('/').map(encodeURIComponent).join('/')
   const a=assetMap.get(id);if(!a)throw Error('A note references a missing image. Export canceled to avoid silent data loss.')
@@ -98,9 +122,15 @@ export async function exportNotePackage(notes:NoteRecord[],assets:Asset[],worksp
   else{for(const id of images(n.document))imgPath(id);for(const link of noteConnections(n.document))if(!notePaths.has(link.id)||link.id===n.id)warnings.add('Links to notes outside this export were kept as readable text.')
    const md=markdownFile(n.title,n.document,imgPath,id=>id!==n.id&&notePaths.has(id)?'./'+encodeURIComponent(notePaths.get(id)!.split('/').pop()!):undefined);if(new TextEncoder().encode(md).length>1048576)throw Error('A Markdown note exceeds the 1 MiB package import limit. Split the note or use a full backup.');fileList.push({name:path,data:md})}
   const tags=n.tags.map(name=>{const t=tagLib.find(t=>t.name.toLowerCase()===name.toLowerCase());return {name,...(t?{color:t.color}:{})}})
-  manifest.notes.push({path,tags,...(n.itemType==='card'?{itemType:'card' as const,...(!n.title.trim()?{untitled:true}:{})}:{}),sourceSpace:spaces.find(s=>s.id===n.space)?.name??'Inbox'})
+  let museumSourcePath:string|undefined
+  if(validateMuseumSource(n.museumSource)){
+   const src=n.museumSource;museumSourcePath='sources/'+String(i+1).padStart(4,'0')+'.json'
+   if(src.type==='pdf'){const {data,...meta}=src;fileList.push({name:museumSourcePath,data:JSON.stringify(meta)},{name:museumSourcePath.replace(/\.json$/,'.pdf'),data:pdfBlob(data)})}
+   else fileList.push({name:museumSourcePath,data:JSON.stringify(src)})
+  }
+  manifest.notes.push({path,tags,...(museumSourcePath?{museumSourcePath}:{}),...(n.itemType==='card'?{itemType:'card' as const,...(!n.title.trim()?{untitled:true}:{})}:{}),sourceSpace:spaces.find(s=>s.id===n.space)?.name??'Inbox'})
  }
- fileList.push({name:'kano-manifest.json',data:JSON.stringify(manifest,null,2)},{name:'README.txt',data:'Kano portable notes\n\nOpen individual notes in a Markdown editor or Microsoft Word. Keep the media folder alongside notes for Markdown image links. Import the ZIP into Kano to create new copies. Relative note links between packaged Markdown documents are restored as connections between the new copies. The manifest preserves tag names/colors where possible; the destination space is chosen on import. This is not a full workspace backup. No account credentials, link secrets, or version history are included.\n'})
+ fileList.push({name:'kano-manifest.json',data:JSON.stringify(manifest,null,2)},{name:'README.txt',data:'Kano portable notes\n\nOpen individual notes in a Markdown editor or Microsoft Word. Keep the media folder alongside notes for Markdown image links. Import the ZIP into Kano to create new copies. Relative note links between packaged Markdown documents are restored as connections between the new copies. The manifest preserves tag names/colors where possible; the destination space is chosen on import. Source metadata and original PDFs are in the sources folder. This is not a full workspace backup. No account credentials, link secrets, or version history are included.\n'})
  // Do not exceed stored ZIP thresholds; all output is uncompressed for portable browser support.
  if(fileList.length>ZIP_LIMITS.entries)throw Error('Too many attachments in one package; export fewer notes.')
  // README is intentionally not a note; importer recognizes the Kano manifest and skips it below.

@@ -1,7 +1,7 @@
 /* Loopback-only, temporary contract emulator. Not a production backend.
    Use invented test credentials. All cloud demo data disappears on process exit. */
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
-const {checkShareDocument:shareCheck,canonical}=require('./demo-validation.cjs')
+const {checkShareDocument:shareCheck,canonical,validateMuseumSource}=require('./demo-validation.cjs')
 const MIB=1048576,root=path.join(__dirname,'dist')
 function createDemoServer({port=8001}={}){
  const accounts=new Map(),tokens=new Map(),refresh=new Map(),workspaces=new Map(),media=new Map(),shares=new Map(),memberships=new Map()
@@ -148,9 +148,11 @@ function createDemoServer({port=8001}={}){
       if(staged.get(e.key)?.entry.payload.deleted===true&&e.payload.deleted!==true)return response(res,400,{message:"Deleted records cannot be restored. Update Kano."})
       if(e.kind==='note'){
        const previous=staged.get(e.key)?.entry.payload
-       if(e.payload.deleted===true)delete e.payload.itemType
+       if(e.payload.deleted===true){delete e.payload.itemType;delete e.payload.museumSource}
        else{
         if(!Object.hasOwn(e.payload,'itemType')&&previous&&Object.hasOwn(previous,'itemType'))e.payload.itemType=previous.itemType
+        if(!Object.hasOwn(e.payload,'museumSource')&&previous&&Object.hasOwn(previous,'museumSource'))e.payload.museumSource=previous.museumSource
+        if(Object.hasOwn(e.payload,'museumSource')&&(e.payload.daily!==null||e.payload.itemType==='card'||!validateMuseumSource(e.payload.museumSource)))return response(res,400,{message:'Invalid museum source'})
         if(Object.hasOwn(e.payload,'itemType')&&!(e.payload.itemType==='document'||e.payload.itemType==='card'&&e.payload.daily===null))return response(res,400,{message:'Invalid library item type'})
        }
       }

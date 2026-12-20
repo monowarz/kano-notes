@@ -62,7 +62,7 @@ export function mountWorkspace(managed=null) {
      if(!existing||JSON.stringify(store)!==original){saveQueue.schedule(store);await saveQueue.flush()}else saveStatus('saved')
    }catch(error){if(managed)throw error;saveFailure=error;storageError=true;saveState=error?.name==='WorkspaceConflict'?'conflict':'error';if(!store){if(managed)throw error;store=legacyWorkspace();store.notes.forEach(migrate)}if(!saveQueue){storageBlocked=true;for(const n of store.notes){try{C.validateDocument(n.document)}catch{n.document=C.migrateHTML(E.sanitize(E.fromMarkdown(n.body)))}}}}
    selected=store.lastId&&M.byId(store,store.lastId)&&M.active(M.byId(store,store.lastId))?store.lastId:M.filtered(store,'all')[0]?.id||null;
-   sidebarCollapsed=!!store.settings.sidebar;applySettings();hydrate();app.hidden=false;$('boot-screen')?.remove();booted=true;renderAll();managed?.renderIdentity();if(!store.settings.onboarding)tourModal(0);
+   sidebarCollapsed=!!store.settings.sidebar;applySettings();hydrate();app.hidden=false;$('boot-screen')?.remove();booted=true;renderAll();managed?.renderIdentity();if(!store.settings.onboarding)tourModal(0);else retryPendingSources();
    if(storageError)notify('Local storage unavailable. Export important notes.',null,'error');else void initCloud();
  }
  function activeNote(){return M.byId(store,selected)}
@@ -77,7 +77,7 @@ export function mountWorkspace(managed=null) {
  }
  const LIST_BATCH=80;let listLimit=LIST_BATCH,listView=null;
  let typeFilter='all';const tagFilters=new Set(),multiIds=new Set();let selecting=false,press=null,ignoreCardClickUntil=0,ignoreCardId=null,pendingDelete=[],pendingSpace=null;
- const typeNotes=()=>M.filtered(store,view).filter(n=>typeFilter==='all'||M.itemType(n)===typeFilter);
+ const typeNotes=()=>M.filtered(store,view).filter(n=>(typeFilter==='all'||M.itemType(n)===typeFilter)&&sourceMatches(n));
  const visibleNotes=()=>typeNotes().filter(n=>[...tagFilters].every(k=>n.tags.some(t=>M.tagKey(t)===k)));
  const clearSelection=()=>{selecting=false;multiIds.clear()};
  const emptyDrawing='<svg class="empty-doodle" aria-hidden="true" width="186" height="106" viewBox="0 0 186 106" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="137" cy="27" r="13"/><path d="M89 25q7-5 14 0m-38 9q6-4 12 0M9 82q28-28 59-16 21 9 44 13 25 4 65-16M9 89q37-12 76 0t91-3M37 72V43q0-5 4-5t4 5v10h5q5 0 5-6v-4m-10 22h-9m92 24 9-4m-95 12 13-2"/></svg>';
@@ -90,7 +90,7 @@ export function mountWorkspace(managed=null) {
  function updateFilter(){clearSelection();listLimit=LIST_BATCH;if(!visibleNotes().some(n=>n.id===selected)){selected=visibleNotes()[0]?.id||null;mobileEditor=false;mode='read'}renderAll()}
  function filterModal(){
   const tags=[...new Map(typeNotes().flatMap(n=>n.tags.map(t=>[M.tagKey(t),M.tagInfo(store,t)]))).values()];
-  openModal(modalHead('Filter by tags')+'<div class="modal-body"><div class="tag-options filter-options">'+(tags.length?tags.map(t=>'<button class="chip color-chip" style="--tag-color:'+escape(t.color)+'" aria-pressed="'+tagFilters.has(t.key)+'" data-action="filter-toggle" data-value="'+escape(t.key)+'"><span class="tag-mark"></span>'+escape(t.name)+(tagFilters.has(t.key)?' '+icon('Check'):'')+'</button>').join(''):'<p class="modal-copy">No tags in this collection yet.</p>')+'</div><div class="modal-actions"><button class="secondary" data-action="filter-clear">Clear filters</button><button class="primary" data-action="close-modal">Done</button></div></div>','Filter by tags')
+  openModal(modalHead('Filter by tags')+'<div class="modal-body"><div class="source-filter-grid"><div class="field"><label for="source-provider-filter">Link source</label><select id="source-provider-filter">'+[['all','Any source'],['youtube','YouTube'],['instagram','Instagram'],['tiktok','TikTok'],['x','X'],['web','Website']].map(([v,label])=>'<option value="'+v+'" '+(providerFilter===v?'selected':'')+'>'+label+'</option>').join('')+'</select></div><div class="field"><label for="source-date-filter">Captured</label><select id="source-date-filter">'+[['all','Any time'],['1','Last 24 hours'],['7','Last 7 days'],['30','Last 30 days']].map(([v,label])=>'<option value="'+v+'" '+(dateFilter===v?'selected':'')+'>'+label+'</option>').join('')+'</select></div></div><h3 class="source-filter-title">Tags</h3><div class="tag-options filter-options">'+(tags.length?tags.map(t=>'<button class="chip color-chip" style="--tag-color:'+escape(t.color)+'" aria-pressed="'+tagFilters.has(t.key)+'" data-action="filter-toggle" data-value="'+escape(t.key)+'"><span class="tag-mark"></span>'+escape(t.name)+(tagFilters.has(t.key)?' '+icon('Check'):'')+'</button>').join(''):'<p class="modal-copy">No tags in this collection yet.</p>')+'</div><div class="modal-actions"><button class="secondary" data-action="filter-clear">Clear filters</button><button class="primary" data-action="close-modal">Done</button></div></div>','Filter by tags')
  }
  function toggleCard(id){if(!visibleNotes().some(n=>n.id===id))return;selecting=true;if(multiIds.has(id))multiIds.delete(id);else multiIds.add(id);renderList()}
  function bulkBar(){
@@ -119,25 +119,142 @@ export function mountWorkspace(managed=null) {
   for(const n of store.notes)if(!n.deleted&&n.space===space.id)M.update(n,{space:'inbox',...(trash&&!n.trashed?{trashed:true}:{})});Object.assign(space,{name:'Deleted space',color:'#808080',deleted:true});closeModal();switchView('all');save();notify(trash?'Space deleted. Notes moved to Trash.':'Space deleted. Notes kept in Inbox.')
  }
 
+ // Source capture uses the same private document, tags, trash, backup and sync lifecycle.
+ const ITEM_TYPES=[['all','All',null],['document','Documents','FileText'],['card','Cards','StickyNote'],['link','Links','Link2'],['image','Images','ImagePlus'],['pdf','PDFs','FileText']];
+ const typeLabel=n=>({document:'Document',card:'Card',link:'Link',image:'Image',pdf:'PDF'})[M.itemType(n)]||'Document';
+ const typeIcon=n=>ITEM_TYPES.find(t=>t[0]===M.itemType(n))?.[2]||'FileText';
+ const checkedSources=new WeakMap();
+ const safeSource=n=>{const s=n?.museumSource;if(!s||typeof s!=='object')return null;if(!checkedSources.has(s))checkedSources.set(s,C.validateMuseumSource(s));return checkedSources.get(s)?s:null};
+ const sourceProvider=n=>{const s=safeSource(n);return s?.type==='link'?C.parseSourceURL(s.url).provider:null};
+ const sourceLabel=n=>sourceProvider(n)?C.providerLabel(sourceProvider(n)):typeLabel(n);
+ let sourceCaptureKind=null,providerFilter='all',dateFilter='all',sourceFetches=new Set(),sourceAttempts=new Map(),thumbURLs=[];
+ const sourceMatches=n=>(providerFilter==='all'||sourceProvider(n)===providerFilter)&&(dateFilter==='all'||Date.parse(n.created)>=Date.now()-Number(dateFilter)*86400000);
+ const resetSourceFilters=()=>{providerFilter='all';dateFilter='all'};
+ const plainDoc=value=>({type:'doc',content:String(value).replace(/\r\n?/g,'\n').split('\n').map(text=>({type:'paragraph',...(text?{content:[{type:'text',text}]}:{})}))});
+ function sourceCapture(kind){
+  sourceCaptureKind=kind;drawer=false;refreshShell();const link=kind==='link',pdf=kind==='pdf';
+  openModal(modalHead(link?'Save a link':pdf?'Save a PDF':'Save an image')+'<form id="source-form" class="modal-body quick-card-form"><div class="field">'+(link?'<label for="source-url">Link</label><input id="source-url" type="url" placeholder="https://…" maxlength="2048" autocapitalize="none" required>':'<label for="source-file">Choose a file</label><input id="source-file" type="file" accept="'+(pdf?'application/pdf,.pdf':'image/jpeg,image/png,image/webp,image/gif')+'" required><small class="modal-copy">'+(pdf?'PDFs up to 1 MiB; included in your private backup.':'JPEG, PNG, WebP or GIF; Kano optimizes still images.')+'</small>')+'</div><div class="field"><label for="source-title">Title (optional)</label><input id="source-title" maxlength="200" placeholder="'+(link?'Use the source title':'Use the file name')+'"></div><div class="field"><label for="source-reflection">Your reflection (optional)</label><textarea id="source-reflection" rows="4" maxlength="12000" placeholder="What made this worth keeping?"></textarea></div>'+(link?'<label class="confirm-check"><input type="checkbox" id="source-preview-opt" checked> Fetch public YouTube title and thumbnail when online</label><p class="modal-copy">Only supported YouTube video IDs are sent to the preview service. Other sources save instantly with an editable title and original link.</p>':'')+'<div class="quick-card-location">'+icon('Folder')+' '+escape(M.spaceById(store,view.startsWith('space:')?view.slice(6):'inbox').name)+'</div><p id="source-error" role="alert" class="danger-text" hidden></p><div class="modal-actions"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button class="primary" type="submit">Save source</button></div></form>','Save source');
+  $('source-url')?.focus({preventScroll:true})
+ }
+ async function commitSource(){
+  const form=$('source-form'),kind=sourceCaptureKind,workspace=store,space=view.startsWith('space:')?view.slice(6):'inbox';
+  if(!form||assetBusy||!saveQueue||storageBlocked)return;
+  const button=form.querySelector('[type=submit]'),error=$('source-error');button.disabled=true;assetBusy=true;error.hidden=true;
+  try{
+   let title=$('source-title').value.trim(),document=plainDoc($('source-reflection').value),museumSource;
+   if(kind==='link'){
+    const parsed=C.parseSourceURL($('source-url').value);
+    museumSource={version:1,type:'link',url:parsed.url,preview:$('source-preview-opt').checked&&parsed.videoId?'pending':'manual',moments:[]};
+    title=title||C.defaultSourceTitle(parsed.url);
+   }else{
+    const file=$('source-file').files?.[0];if(!file)throw Error('Choose a file first.');
+    const filename=C.safeFilename(file.name);
+    title=title||filename.replace(/\.[a-zA-Z0-9]{1,6}$/,'')||filename;
+    if(kind==='pdf')museumSource={version:1,type:'pdf',filename,data:await C.preparePDF(file)};
+    else{
+     const prepared=await C.prepareMedia(file);if(store!==workspace||!form.isConnected||!modal.open)throw Error('Capture canceled.');
+     const asset=await repo.putAsset(prepared);
+     document.content.unshift({type:'kanoImage',attrs:{assetId:asset.id,name:asset.name,mime:asset.mime,width:asset.width,height:asset.height}});
+     museumSource={version:1,type:'image',filename};
+    }
+   }
+   if(store!==workspace||!form.isConnected||!modal.open||!C.validateMuseumSource(museumSource))throw Error('Source could not be saved.');
+   C.validateDocument(document);
+   const n=M.create(workspace,space,{title,document,body:C.markdown(document),plain:C.plainText(document),museumSource,itemType:'document'});
+   if(!view.startsWith('space:')&&view!=='inbox')view='all';tagFilters.clear();resetSourceFilters();typeFilter='all';
+   closeModal();save();selectNote(n.id);await saveQueue.flush();notify('Source saved locally');
+   if(museumSource.type==='link'&&museumSource.preview==='pending')void enrichSource(n);
+  }catch(e){if(form.isConnected&&modal.open){error.textContent=e.message||'Could not save source.';error.hidden=false}else notify(e.message||'Could not save source.',null,'error')}
+  finally{assetBusy=false;if(button.isConnected)button.disabled=false}
+ }
+ async function enrichSource(n,explicit=false){
+  const source=safeSource(n),p=source?.type==='link'?C.parseSourceURL(source.url):null;
+  if(!p?.videoId||!navigator.onLine||(!explicit&&(source.preview!=='pending'||Date.now()-(sourceAttempts.get(n.id)||0)<60000))||sourceFetches.has(n.id))return;
+  // No external requests from standalone previews; the hosted Worker is the fixed endpoint.
+  if(!document.querySelector('meta[name=kano-pwa]')){if(explicit)notify('Automatic titles are available on hosted Kano.');return}
+  sourceFetches.add(n.id);sourceAttempts.set(n.id,Date.now());const workspace=store,oldTitle=n.title;const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+  try{
+   const endpoint=new URL('./api/source-preview',location.href);endpoint.searchParams.set('id',p.videoId);
+   const res=await fetch(endpoint,{credentials:'omit',signal:abort.signal,headers:{Accept:'application/json'}});
+   if(!res.ok)throw Error('Preview unavailable');
+   const data=await res.json();if(typeof data.title!=='string'||!data.title.trim()||data.title.length>200)throw Error('Preview unavailable');
+   if(store!==workspace||M.byId(store,n.id)!==n||!M.active(n)||n.museumSource?.url!==source.url||n.museumSource.preview==='manual')return;
+   const patch={museumSource:{...n.museumSource,preview:'ready',...(typeof data.author==='string'&&data.author.trim()?{author:data.author.trim().slice(0,200)}:{})}};
+   if(n.title===oldTitle&&oldTitle===C.defaultSourceTitle(source.url)&&!(selected===n.id&&mode==='edit'))patch.title=data.title.trim();
+   M.update(n,patch);save();renderList();if(selected===n.id&&mode==='read'&&!$('source-player')?.querySelector('iframe'))renderDocument(true);if(explicit)notify('Preview updated');
+  }catch{
+   // Preserve the URL and reflection; manual retry remains available.
+   if(explicit&&store===workspace)notify('Title unavailable. Your original link is saved.',null,'error');
+  }finally{clearTimeout(timer);sourceFetches.delete(n.id)}
+ }
+ const retryPendingSources=async()=>{if(!navigator.onLine)return;const workspace=store;const queued=[activeNote(),...store.notes].filter((n,i,arr)=>M.active(n)&&safeSource(n)?.type==='link'&&n.museumSource.preview==='pending'&&i===arr.indexOf(n)).slice(0,4);for(const n of queued){if(workspace!==store||!navigator.onLine)return;await enrichSource(n)}};
+ document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&e.target.closest('.source-thumbnail,.source-player')){const parent=e.target.parentElement;e.target.remove();if(parent?.classList.contains('source-thumbnail')){parent.innerHTML=icon('Link2');hydrate(parent)}}},true);
+ function sourceCardPreview(n){
+  const s=safeSource(n);if(!s)return '';
+  const thumb=s.type==='link'?C.sourceThumbnail(s):null;
+  if(thumb)return '<span class="source-thumbnail"><img src="'+escape(thumb)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></span>';
+  if(s.type==='image'){const assetId=C.images(n.document)[0];if(assetId)return '<span class="source-thumbnail" data-source-asset="'+escape(assetId)+'">'+icon('ImagePlus')+'</span>'}
+  return '';
+ }
+ function loadSourceThumbnails(list){
+  thumbURLs.forEach(URL.revokeObjectURL);thumbURLs=[];
+  for(const slot of list.querySelectorAll('[data-source-asset]')){
+   const repository=repo;void repository.getAsset(slot.dataset.sourceAsset).then(a=>{
+    if(!a||!slot.isConnected||repository!==repo)return;
+    const url=URL.createObjectURL(a.poster||a.blob);thumbURLs.push(url);const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=url;slot.replaceChildren(img);
+   }).catch(()=>{})
+  }
+ }
+ function sourceDetail(n){
+  const s=safeSource(n);if(!s)return '';
+  if(s.type==='image')return '<div class="source-reflection-label">'+icon('ImagePlus')+' Image & reflection <span>'+escape(s.filename)+'</span></div>';
+  if(s.type==='pdf')return '<section class="source-detail"><div class="source-file-info">'+icon('FileText')+'<div><strong>'+escape(s.filename)+'</strong><small>PDF · '+Math.ceil((s.data.length*3/4-(s.data.endsWith('==')?2:s.data.endsWith('=')?1:0))/1024)+' KiB · Available offline</small></div></div><button type="button" class="secondary" data-action="source-pdf">'+icon('Download')+' Download PDF</button><p class="modal-copy">Open the downloaded file using your device’s PDF viewer. Only open files you trust.</p></section><div class="source-reflection-label">'+icon('PencilLine')+' Reflection</div>';
+  const p=C.parseSourceURL(s.url),thumb=C.sourceThumbnail(s),editable=M.active(n),moments=(s.moments||[]).slice().sort((a,b)=>a.seconds-b.seconds);
+  return '<section class="source-detail"><div class="source-file-info">'+icon('Link2')+'<div><strong>'+escape(C.providerLabel(p.provider))+(s.author?' · '+escape(s.author):'')+'</strong><small>'+escape(p.host)+'</small></div></div>'+
+   (p.videoId?'<div id="source-player" class="source-player">'+(thumb?'<img src="'+escape(thumb)+'" alt="" referrerpolicy="no-referrer">':'')+'<button type="button" class="primary source-play" data-action="source-play" data-value="0">'+icon('Play')+' Watch video</button><span>Loads YouTube when you choose to watch</span></div>':'')+
+   '<div class="source-action-row"><a class="secondary source-external" href="'+escape(p.url)+'" target="_blank" rel="noopener noreferrer">'+icon('ArrowUpRight')+' Open original</a>'+(p.videoId&&editable?'<button class="secondary" type="button" data-action="source-enrich">'+icon('RefreshCw')+' '+(s.preview==='ready'?'Refresh title':'Fetch preview')+'</button>':'')+(p.videoId&&editable&&s.preview!=='manual'?'<button type="button" class="secondary" data-action="source-hide-preview">Hide preview</button>':'')+'</div><p class="source-url">'+escape(p.url)+'</p>'+
+   (p.videoId?'<div class="source-moments"><div class="source-moments-heading"><strong>Moments</strong>'+(editable?'<button type="button" class="secondary" data-action="moment-add">'+icon('Plus')+' Add timestamp</button>':'')+'</div>'+(!moments.length?'<p class="modal-copy">Save a thought at a specific time in the video.</p>':moments.map(m=>'<div class="source-moment"><button class="moment-time" type="button" data-action="source-play" data-value="'+m.seconds+'">'+escape(C.timestampLabel(m.seconds))+'</button><span>'+escape(m.text)+'</span>'+(editable?iconButton('X','Remove timestamp','moment-remove','data-id="'+escape(m.id)+'"'):'')+'</div>').join(''))+'</div>':'')+'</section><div class="source-reflection-label">'+icon('PencilLine')+' Reflection</div>';
+ }
+ function playSource(n,seconds){
+  const s=safeSource(n),player=$('source-player');if(s?.type!=='link'||!player||!C.parseSourceURL(s.url).videoId)return;
+  if(!navigator.onLine){notify('Video playback needs an internet connection.',null,'error');return}
+  const iframe=document.createElement('iframe');iframe.src=C.youtubeEmbed(s.url,Number(seconds)||0);iframe.title='YouTube video player';iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.allow='accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen';iframe.allowFullscreen=true;player.replaceChildren(iframe);doc.classList.add('source-working');
+ }
+ function momentModal(){
+  const n=activeNote(),s=safeSource(n);if(s?.type!=='link'||!M.active(n)||s.moments.length>=C.MAX_MOMENTS){notify('Timestamp limit reached.',null,'error');return}
+  openModal(modalHead('Save a moment')+'<form id="moment-form" class="modal-body quick-card-form"><div class="field"><label for="moment-time">Video time</label><input id="moment-time" inputmode="text" maxlength="12" placeholder="2:35" required></div><div class="field"><label for="moment-text">What stood out?</label><textarea id="moment-text" maxlength="1000" rows="3" required></textarea></div><p class="danger-text" id="moment-error" role="alert" hidden></p><div class="modal-actions"><button type="button" class="secondary" data-action="close-modal">Cancel</button><button type="submit" class="primary">Save moment</button></div></form>','Save a moment')
+ }
+ function refreshSourceMoments(n){
+  const section=$('source-player')?.closest('.source-detail'),old=section?.querySelector('.source-moments');
+  if(old){const temp=document.createElement('div');temp.innerHTML=sourceDetail(n);const next=temp.querySelector('.source-moments');if(next){old.replaceWith(next);hydrate(next);return}}
+  renderDocument(true);
+ }
+ function commitMoment(){
+  const n=activeNote(),s=safeSource(n);if(s?.type!=='link'||!M.active(n)||s.moments.length>=C.MAX_MOMENTS)return;
+  try{const seconds=C.parseTimestamp($('moment-time').value),text=$('moment-text').value.trim();if(!text)throw Error('Write a reflection first.');const museumSource={...s,moments:[...s.moments,{id:M.uid(),seconds,text}]};M.update(n,{museumSource});closeModal();save();renderList();refreshSourceMoments(n);notify('Moment saved')}
+  catch(e){$('moment-error').textContent=e.message;$('moment-error').hidden=false}
+ }
+ function downloadSourcePDF(n){const s=safeSource(n);if(s?.type==='pdf')downloadTransfer(C.pdfBlob(s.data),s.filename.toLowerCase().endsWith('.pdf')?s.filename:s.filename+'.pdf')}
+
  function renderList(){
   if(listView!==view){listView=view;listLimit=LIST_BATCH}
   const all=visibleNotes(),grouped=view==='all'||view.startsWith('space:'),ordered=grouped?[...all.filter(n=>n.favorite),...all.filter(n=>!n.favorite)]:all;
   const notes=ordered.slice(0,listLimit),current=all.find(n=>n.id===selected);if(current&&!notes.some(n=>n.id===selected))notes.push(current);
   const list=$('note-list'), cards=store.settings.layout==='grid';list.classList.toggle('grid-mode',cards);list.classList.toggle('compact',!cards&&innerWidth<950&&innerWidth>760);
   $('collection-title').textContent=viewName();$('collection-kicker').textContent=view.startsWith('space:')?'Space':view==='today'?'One note for each day':'Your library';
-  const facets=$('library-facets');facets.hidden=view==='today';facets.innerHTML=[['all','All',null],['document','Documents','FileText'],['card','Cards','StickyNote']].map(([key,label,ico])=>'<button class="type-facet" data-action="type-filter" data-value="'+key+'" aria-pressed="'+(typeFilter===key)+'">'+(ico?icon(ico):'')+label+'</button>').join('');hydrate(facets);document.querySelector('.quick-capture').hidden=['today','trash','archive'].includes(view);document.querySelector('.gallery-toggle').hidden=view==='today';
-  $('note-count').textContent=all.length+(all.length===1?' item':' items');$('space-options').hidden=!view.startsWith('space:');$('filter-btn').setAttribute('aria-pressed',String(tagFilters.size>0));$('select-btn').setAttribute('aria-pressed',String(selecting));$('select-btn').disabled=!all.length&&!selecting;const chips=$('filter-chips');chips.hidden=!tagFilters.size;chips.innerHTML=[...tagFilters].map(k=>{const t=store.tagLibrary.find(t=>t.key===k);return '<button class="chip color-chip" style="--tag-color:'+escape(t?.color||'#808080')+'" data-action="filter-remove" data-value="'+escape(k)+'">'+escape(t?.name||k)+' '+icon('X')+'</button>'}).join('');hydrate(chips);bulkBar();list.classList.toggle('selecting',selecting);$('layout-btn').setAttribute('aria-label',cards?'Switch to list view':'Switch to grid view');$('layout-btn').innerHTML=icon(cards?'LayoutList':'LayoutGrid');
-  const card=n=>{const s=M.spaceById(store,n.space),pressed=selecting?multiIds.has(n.id):n.id===selected;return '<button class="note-card '+(M.itemType(n)==='card'?'quick-note ':'')+(pressed?'selected':'')+'" data-action="open" data-id="'+escape(n.id)+'" aria-label="'+escape(M.title(n))+'" aria-pressed="'+pressed+'">'+(selecting?'<span class="selection-check">'+icon(pressed?'CheckCircle2':'Square')+'</span>':'')+(M.itemType(n)==='card'?'<span class="item-kind">'+icon('StickyNote')+' Card</span>':'')+(M.itemType(n)==='card'&&!n.title.trim()?'':'<strong class="note-title">'+escape(M.title(n))+'</strong>')+'<span class="preview">'+escape(M.itemType(n)==='card'?(simpleCard(n)?cardText(n):n.plain??n.body)||'Start writing…':M.excerpt(n))+'</span><span class="note-meta"><span class="space-dot" style="color:'+escape(s.color)+'"></span><span class="meta-space">'+escape(s.name)+'</span>'+(n.favorite?icon('Star'):'')+'<span class="note-date">'+escape(M.formatDate(n.updated))+'</span></span></button>'};
-  if(!notes.length){list.innerHTML=(tagFilters.size||typeFilter!=='all')?'<div class="empty-list filtered-empty"><strong>No matching items</strong><button class="secondary" data-action="filter-clear">Clear filters</button></div>':'<div class="collection-empty">'+quoteState+emptyState()+'</div>'}
+  const facets=$('library-facets');facets.hidden=view==='today';facets.innerHTML=ITEM_TYPES.map(([key,label,ico])=>'<button class="type-facet" data-action="type-filter" data-value="'+key+'" aria-pressed="'+(typeFilter===key)+'">'+(ico?icon(ico):'')+label+'</button>').join('');hydrate(facets);document.querySelector('.quick-capture').hidden=['today','trash','archive'].includes(view);document.querySelector('.source-capture').hidden=['today','trash','archive'].includes(view);document.querySelector('.gallery-toggle').hidden=view==='today';
+  $('note-count').textContent=all.length+(all.length===1?' item':' items');$('space-options').hidden=!view.startsWith('space:');$('filter-btn').setAttribute('aria-pressed',String(tagFilters.size>0||providerFilter!=='all'||dateFilter!=='all'));$('select-btn').setAttribute('aria-pressed',String(selecting));$('select-btn').disabled=!all.length&&!selecting;const chips=$('filter-chips');chips.hidden=!tagFilters.size&&providerFilter==='all'&&dateFilter==='all';chips.innerHTML=(providerFilter!=='all'?'<button class="chip" data-action="source-filter-reset" data-value="provider">'+escape(C.providerLabel(providerFilter))+' '+icon('X')+'</button>':'')+(dateFilter!=='all'?'<button class="chip" data-action="source-filter-reset" data-value="date">Last '+escape(dateFilter)+' day'+(dateFilter==='1'?'':'s')+' '+icon('X')+'</button>':'')+[...tagFilters].map(k=>{const t=store.tagLibrary.find(t=>t.key===k);return '<button class="chip color-chip" style="--tag-color:'+escape(t?.color||'#808080')+'" data-action="filter-remove" data-value="'+escape(k)+'">'+escape(t?.name||k)+' '+icon('X')+'</button>'}).join('');hydrate(chips);bulkBar();list.classList.toggle('selecting',selecting);$('layout-btn').setAttribute('aria-label',cards?'Switch to list view':'Switch to grid view');$('layout-btn').innerHTML=icon(cards?'LayoutList':'LayoutGrid');
+  const card=n=>{const s=M.spaceById(store,n.space),pressed=selecting?multiIds.has(n.id):n.id===selected;return '<button class="note-card '+(M.itemType(n)==='card'?'quick-note ':safeSource(n)?'source-card ':'')+(pressed?'selected':'')+'" data-action="open" data-id="'+escape(n.id)+'" aria-label="'+escape(M.title(n))+'" aria-pressed="'+pressed+'">'+(selecting?'<span class="selection-check">'+icon(pressed?'CheckCircle2':'Square')+'</span>':'')+(M.itemType(n)!=='document'?'<span class="item-kind">'+icon(typeIcon(n))+' '+escape(sourceLabel(n))+'</span>':'')+sourceCardPreview(n)+(M.itemType(n)==='card'&&!n.title.trim()?'':'<strong class="note-title">'+escape(M.title(n))+'</strong>')+'<span class="preview">'+escape(M.itemType(n)==='card'?(simpleCard(n)?cardText(n):n.plain??n.body)||'Start writing…':M.excerpt(n))+'</span><span class="note-meta"><span class="space-dot" style="color:'+escape(s.color)+'"></span><span class="meta-space">'+escape(s.name)+'</span>'+(n.favorite?icon('Star'):'')+'<span class="note-date">'+escape(M.formatDate(n.updated))+'</span></span></button>'};
+  if(!notes.length){list.innerHTML=(tagFilters.size||typeFilter!=='all'||providerFilter!=='all'||dateFilter!=='all')?'<div class="empty-list filtered-empty"><strong>No matching items</strong><button class="secondary" data-action="filter-clear">Clear filters</button></div>':'<div class="collection-empty">'+quoteState+emptyState()+'</div>'}
 
   else if(view==='all'||view.startsWith('space:')){const pinned=notes.filter(n=>n.favorite),rest=notes.filter(n=>!n.favorite);list.innerHTML=(pinned.length?'<div class="list-label">'+icon('Star')+' Favorites</div>'+pinned.map(card).join(''):'')+(rest.length?'<div class="list-label">'+(pinned.length?'Recent':'Items')+'</div>'+rest.map(card).join(''):'')}
   else list.innerHTML=notes.map(card).join('');
   if(ordered.length>listLimit)list.insertAdjacentHTML('beforeend','<button class="secondary show-more-notes" data-action="show-more-notes">Show more notes <span>('+Math.min(listLimit,ordered.length)+' of '+ordered.length+')</span></button>');
-  hydrate(list);hydrate($('collection-header')||$('collection'));
+  loadSourceThumbnails(list);hydrate(list);hydrate($('collection-header')||$('collection'));
  }
  function tagChip(t){const info=M.tagInfo(store,t);return '<button class="chip color-chip" style="--tag-color:'+escape(info.color)+'" data-action="tag-search" data-value="'+escape(t)+'"><span class="tag-mark"></span>'+escape(t)+'</button>'}
  function renderToolbar(n){
-  $('breadcrumb').innerHTML=n?'<button data-action="jump-space" data-id="'+escape(n.space)+'" title="Open space">'+escape(M.spaceById(store,n.space).name)+'</button>'+icon('ChevronRight')+'<strong>'+ (M.itemType(n)==='card'?'Card':'Document')+'</strong>':'<span>'+escape(viewName())+'</span>';
+  $('breadcrumb').innerHTML=n?'<button data-action="jump-space" data-id="'+escape(n.space)+'" title="Open space">'+escape(M.spaceById(store,n.space).name)+'</button>'+icon('ChevronRight')+'<strong>'+ escape(typeLabel(n))+'</strong>':'<span>'+escape(viewName())+'</span>';
   const fab=$('mode-fab'),dock=$('format-dock');fab.hidden=!n||n.archived||n.trashed;dock.hidden=!n||mode!=='edit'||n.archived||n.trashed;
   app.classList.toggle('is-editing',!!n&&mode==='edit'&&!n.archived&&!n.trashed);
   if(!fab.hidden){const edit=mode==='edit';fab.innerHTML=icon(edit?'BookOpen':'PencilLine');fab.setAttribute('aria-label',edit?'Return to reading':'Edit note');fab.setAttribute('title',edit?'Return to reading':'Edit note');fab.setAttribute('aria-pressed',String(edit));hydrate(fab)}
@@ -166,14 +283,14 @@ export function mountWorkspace(managed=null) {
  }
  function renderDocument(preserve=false){
   const n=activeNote();if(n&&(n.archived||n.trashed))mode='read';
-  if(!n){renderToolbar(null);doc.className='empty-document';doc.innerHTML=(tagFilters.size||typeFilter!=='all')?'<div class="empty-state"><h2>No matching items</h2><button class="secondary" data-action="filter-clear">Clear filters</button></div>':emptyState();$('reading-stats').textContent='';hydrate(doc);renderInspector();return}
+  if(!n){renderToolbar(null);doc.className='empty-document';doc.innerHTML=(tagFilters.size||typeFilter!=='all'||providerFilter!=='all'||dateFilter!=='all')?'<div class="empty-state"><h2>No matching items</h2><button class="secondary" data-action="filter-clear">Clear filters</button></div>':emptyState();$('reading-stats').textContent='';hydrate(doc);renderInspector();return}
 
   const s=M.spaceById(store,n.space),editing=mode==='edit';
   const session=sessionFor(n);
-  doc.className='document'+(M.itemType(n)==='card'?' quick-document':'');doc.innerHTML='<div class="document-heading">'+(linkTrail.length?'<button class="link-return" data-action="connection-back">'+icon('ChevronLeft')+'<span>Back to '+escape(M.title(M.byId(store,linkTrail.at(-1).id)||{title:'previous note'}))+'</span></button>':'')+'<div class="doc-kicker"><span class="space-dot"></span>'+escape(n.daily?'Today’s note':M.itemType(n)==='card'?'Card · '+s.name:s.name)+'</div>'+
+  doc.className='document'+(M.itemType(n)==='card'?' quick-document':'');doc.innerHTML='<div class="document-heading">'+(linkTrail.length?'<button class="link-return" data-action="connection-back">'+icon('ChevronLeft')+'<span>Back to '+escape(M.title(M.byId(store,linkTrail.at(-1).id)||{title:'previous note'}))+'</span></button>':'')+'<div class="doc-kicker"><span class="space-dot"></span>'+escape(n.daily?'Today’s note':M.itemType(n)!=='document'?typeLabel(n)+' · '+s.name:s.name)+'</div>'+
     '<h1 id="note-title" class="doc-title'+(editing?' editable-title':'')+'" contenteditable="'+(editing?'true':'false')+'" role="'+(editing?'textbox':'heading')+'" aria-label="'+(editing?'Note title':escape(M.title(n)))+'" data-placeholder="Untitled note">'+escape(editing?n.title:M.itemType(n)==='card'&&!n.title.trim()?'Quick card':M.title(n))+'</h1>'+
    '<div class="doc-meta"><span id="updated-date">Edited '+escape(M.formatDate(n.updated,'full'))+'</span><span class="meta-sep"></span>'+n.tags.map(tagChip).join('')+(!n.trashed&&!n.archived?'<button class="icon-btn sm" data-action="tags" aria-label="Edit tags" title="Edit tags">'+icon('Plus')+'</button>':'')+'</div></div><div class="doc-divider"></div>';
-  doc.append(session.host);if(M.itemType(n)==='card'&&!editing&&!n.trashed&&!n.archived){const tools=document.createElement('div');tools.className='quick-document-actions';tools.innerHTML='<button class="secondary" data-action="edit-card">'+icon('PencilLine')+' Quick edit</button><button class="secondary" data-action="convert-card">'+icon('FileText')+' Convert to document</button>';doc.append(tools)}session.setEditable(editing);renderToolbar(n);
+  if(safeSource(n)){doc.insertAdjacentHTML('beforeend',sourceDetail(n))}doc.append(session.host);if(M.itemType(n)==='card'&&!editing&&!n.trashed&&!n.archived){const tools=document.createElement('div');tools.className='quick-document-actions';tools.innerHTML='<button class="secondary" data-action="edit-card">'+icon('PencilLine')+' Quick edit</button><button class="secondary" data-action="convert-card">'+icon('FileText')+' Convert to document</button>';doc.append(tools)}session.setEditable(editing);renderToolbar(n);
   hydrate(doc);if(!preserve)$('document-scroll').scrollTop=0;renderStats();renderInspector();renderSave();updateFormatState();
  }
  function resizeFields(){}
@@ -192,9 +309,9 @@ export function mountWorkspace(managed=null) {
  }
  function renderAll(){renderNav();renderList();renderDocument();refreshShell();updateViewport()}
  function selectNote(id,edit=false,keepTrail=false){libraryExpanded=false;clearSelection();const n=M.byId(store,id);if(!n)return;if(!keepTrail)linkTrail=[];if(typeFilter!=='all'&&M.itemType(n)!==typeFilter)typeFilter='all';void flushSave();const h=histories.get(selected);if(h)h.kind=null;selected=id;store.lastId=id;mode=edit?'edit':'read';mobileEditor=true;drawer=false;save();renderAll();
-  if(edit){if(n.title)currentSession()?.focus('end');else{const t=$('note-title');t?.focus({preventScroll:true});if(t)E.caret(t,true)}}}
- function switchView(v){clearSelection();typeFilter='all';tagFilters.clear();linkTrail=[];void flushSave();view=v;drawer=false;mobileEditor=v==='today';focusMode=false;inspectorOpen=false;mode='read';if(v==='today'){const n=M.daily(store);migrate(n);selected=n.id;store.lastId=n.id;save()}else if(!M.filtered(store,v).some(n=>n.id===selected)){selected=M.filtered(store,v)[0]?.id||null}renderAll()}
- function newNote(){clearSelection();typeFilter='all';tagFilters.clear();if(view==='today'){const n=M.daily(store);migrate(n);save();selectNote(n.id,true);return}const space=view.startsWith('space:')?view.slice(6):'inbox';if(!view.startsWith('space:')&&view!=='inbox')view='all';const n=M.create(store,space,{document:C.emptyDocument(),plain:''});focusMode=false;save();selectNote(n.id,true)}
+  if(!edit&&M.active(n))void enrichSource(n);if(edit){if(n.title)currentSession()?.focus('end');else{const t=$('note-title');t?.focus({preventScroll:true});if(t)E.caret(t,true)}}}
+ function switchView(v){clearSelection();typeFilter='all';tagFilters.clear();resetSourceFilters();linkTrail=[];void flushSave();view=v;drawer=false;mobileEditor=v==='today';focusMode=false;inspectorOpen=false;mode='read';if(v==='today'){const n=M.daily(store);migrate(n);selected=n.id;store.lastId=n.id;save()}else if(!M.filtered(store,v).some(n=>n.id===selected)){selected=M.filtered(store,v)[0]?.id||null}renderAll()}
+ function newNote(){clearSelection();typeFilter='all';tagFilters.clear();resetSourceFilters();if(view==='today'){const n=M.daily(store);migrate(n);save();selectNote(n.id,true);return}const space=view.startsWith('space:')?view.slice(6):'inbox';if(!view.startsWith('space:')&&view!=='inbox')view='all';const n=M.create(store,space,{document:C.emptyDocument(),plain:''});focusMode=false;save();selectNote(n.id,true)}
  // A quick capture is the same canonical structured note, never a separate shared copy.
  const quickLimit=12000;let quickCardId=null;
  const simpleCard=n=>n.title.length<=200&&n.document?.content?.every(p=>p.type==='paragraph'&&!p.attrs&&!p.marks&&(p.content||[]).every(t=>t.type==='text'&&!t.attrs&&!t.marks))&&cardText(n).length<=quickLimit;
@@ -216,10 +333,13 @@ export function mountWorkspace(managed=null) {
   const space=view.startsWith('space:')?view.slice(6):'inbox';
   if(existing){M.update(existing,patch);sessions.get(existing.id)?.destroy();sessions.delete(existing.id);histories.delete(existing.id);editTargets.delete(existing.id)}
   const note=existing||M.create(store,space,patch);quickCardId=null;
-  if(!existing){if(!view.startsWith('space:')&&view!=='inbox')view='all';tagFilters.clear();if(typeFilter==='document')typeFilter='all'}
+  if(!existing){if(!view.startsWith('space:')&&view!=='inbox')view='all';tagFilters.clear();resetSourceFilters();if(typeFilter!=='card')typeFilter='all'}
   closeModal();save();selectNote(note.id);try{await saveQueue.flush();notify(existing?'Card updated':'Card saved locally')}catch{notify('Card not saved locally. Retry saving.',null,'error')}
  }
- function setMode(m){const n=activeNote();if(!n||n.trashed||n.archived)return;const h=histories.get(n.id);if(h)h.kind=null;mode=m;renderDocument(true);if(m==='edit'){if(!n.title){const target=$('note-title');target?.focus({preventScroll:true});if(target)E.caret(target,true)}else currentSession()?.focus()}else{void flushSave();if(cloudPhase==='waiting')cloudSchedule(10)}}
+ function setMode(m){const n=activeNote();if(!n||n.trashed||n.archived)return;const h=histories.get(n.id);if(h)h.kind=null;mode=m;if($('source-player')?.querySelector('iframe')&&safeSource(n)?.type==='link'){
+   const edit=m==='edit',title=$('note-title');title.contentEditable=String(edit);title.classList.toggle('editable-title',edit);title.setAttribute('role',edit?'textbox':'heading');title.setAttribute('aria-label',edit?'Note title':M.title(n));title.textContent=edit?n.title:M.title(n);
+   currentSession()?.setEditable(edit);renderToolbar(n);renderStats();renderInspector();renderSave();updateFormatState();updateViewport()
+  }else renderDocument(true);if(m==='edit'){if(!n.title){const target=$('note-title');target?.focus({preventScroll:true});if(target)E.caret(target,true)}else currentSession()?.focus()}else{void flushSave();if(cloudPhase==='waiting')cloudSchedule(10)}}
  function refreshHistoryControls(){
   const session=currentSession(),h=histories.get(selected),title=editTargets.get(selected)==='title';
   const undoBtn=$('format-dock').querySelector('[data-action=edit-undo]'),redoBtn=$('format-dock').querySelector('[data-action=edit-redo]');
@@ -260,7 +380,7 @@ export function mountWorkspace(managed=null) {
  function modalHead(title){return '<div class="modal-head"><h2>'+escape(title)+'</h2>'+iconButton('X','Close dialog','close-modal')+'</div>'}
  let searchLimit=60,searchMatches=[];
  function searchModal(initial=''){searchCursor=0;searchLimit=60;openModal('<div class="search-modal-input">'+icon('Search')+'<input id="search-input" aria-label="Search all notes" placeholder="Find a thought…" value="'+escape(initial)+'" autocomplete="off">'+iconButton('X','Close search','close-modal')+'</div><div class="search-results" id="search-results"></div><div class="search-footer"><kbd>↑ ↓</kbd> Navigate <kbd>Enter</kbd> Open <kbd>Esc</kbd> Close</div>','Search notes');renderSearch();setTimeout(()=>$('search-input')?.focus(),0)}
- function renderSearch(){const q=$('search-input')?.value||'',r=$('search-results');if(!r)return;const notes=M.search(store,q);searchMatches=notes;searchCursor=Math.max(0,Math.min(searchCursor,notes.length-1));searchLimit=Math.max(searchLimit,Math.ceil((searchCursor+1)/60)*60);r.innerHTML='<div class="result-head">'+(q.trim()?notes.length+' matches':'Recent notes')+'</div>'+(!notes.length?'<div class="empty-list">'+icon('Search')+'<strong>No matches</strong><p>Try a different word or tag.</p></div>':notes.slice(0,searchLimit).map((n,i)=>'<button class="search-result '+(i===searchCursor?'keyboard-active':'')+'" data-action="search-open" data-id="'+escape(n.id)+'">'+icon(M.itemType(n)==='card'?'StickyNote':'FileText')+'<span><strong>'+escape(M.title(n))+'</strong><small>'+escape(M.spaceById(store,n.space).name)+' · '+escape(M.excerpt(n))+'</small></span>'+icon('ArrowUpRight')+'</button>').join(''));if(notes.length>searchLimit)r.insertAdjacentHTML('beforeend','<button class="secondary show-more-notes" data-action="search-more">Show more results ('+searchLimit+' of '+notes.length+')</button>');hydrate(r)}
+ function renderSearch(){const q=$('search-input')?.value||'',r=$('search-results');if(!r)return;const notes=M.search(store,q);searchMatches=notes;searchCursor=Math.max(0,Math.min(searchCursor,notes.length-1));searchLimit=Math.max(searchLimit,Math.ceil((searchCursor+1)/60)*60);r.innerHTML='<div class="result-head">'+(q.trim()?notes.length+' matches':'Recent notes')+'</div>'+(!notes.length?'<div class="empty-list">'+icon('Search')+'<strong>No matches</strong><p>Try a different word or tag.</p></div>':notes.slice(0,searchLimit).map((n,i)=>'<button class="search-result '+(i===searchCursor?'keyboard-active':'')+'" data-action="search-open" data-id="'+escape(n.id)+'">'+icon(typeIcon(n))+'<span><strong>'+escape(M.title(n))+'</strong><small>'+escape(M.spaceById(store,n.space).name)+' · '+escape(M.excerpt(n))+'</small></span>'+icon('ArrowUpRight')+'</button>').join(''));if(notes.length>searchLimit)r.insertAdjacentHTML('beforeend','<button class="secondary show-more-notes" data-action="search-more">Show more results ('+searchLimit+' of '+notes.length+')</button>');hydrate(r)}
  // Connected knowledge is an opt-in layer: nothing new in ordinary reading unless a link is followed.
  let linkDraft=null,linkTrail=[],linkCursor=0,connectionView='list',tourConnected=false
  const noteStatus=n=>n?.trashed?'trashed':n?.archived?'archived':n?'active':'missing'
@@ -273,7 +393,7 @@ export function mountWorkspace(managed=null) {
   if(!target||target.trashed){notify(target?'This linked note is in Trash. Restore it to open the link.':'This linked note isn’t in this workspace.',null,'error');return}
   if(id===selected){notify('You’re already in this note');return}
   if(source){linkTrail.push({id:source.id,view,scroll:$('document-scroll').scrollTop,focus:focusMode,inspector:inspectorOpen});if(linkTrail.length>40)linkTrail.shift()}
-  closeModal();closePopover();typeFilter='all';tagFilters.clear();view=routeView(target);selectNote(id,false,true)
+  closeModal();closePopover();typeFilter='all';tagFilters.clear();resetSourceFilters();view=routeView(target);selectNote(id,false,true)
  }
  function returnConnected(){
   let entry;while(linkTrail.length){const item=linkTrail.pop();if(M.byId(store,item.id)){entry=item;break}}
@@ -305,7 +425,7 @@ export function mountWorkspace(managed=null) {
  function renderLinkPicker(){
   const box=$('link-results');if(!box)return
   const choices=linkCandidates();linkCursor=Math.max(0,Math.min(linkCursor,choices.length-1))
-  box.innerHTML=(choices.length?choices.map((n,i)=>'<button class="search-result '+(i===linkCursor?'keyboard-active':'')+'" data-action="link-insert" data-id="'+escape(n.id)+'">'+icon(M.itemType(n)==='card'?'StickyNote':'FileText')+'<span><strong>'+escape(M.title(n))+'</strong><small>'+escape(noteLocation(n))+'</small></span>'+icon('Link2')+'</button>').join(''):'<div class="empty-list"><strong>No matching notes</strong><p>Try a different title, tag, or space.</p></div>')
+  box.innerHTML=(choices.length?choices.map((n,i)=>'<button class="search-result '+(i===linkCursor?'keyboard-active':'')+'" data-action="link-insert" data-id="'+escape(n.id)+'">'+icon(typeIcon(n))+'<span><strong>'+escape(M.title(n))+'</strong><small>'+escape(noteLocation(n))+'</small></span>'+icon('Link2')+'</button>').join(''):'<div class="empty-list"><strong>No matching notes</strong><p>Try a different title, tag, or space.</p></div>')
   hydrate(box)
  }
  function commitNoteLink(id){
@@ -348,7 +468,7 @@ export function mountWorkspace(managed=null) {
  function appearanceModal(){const s=store.settings;
  const swatches=M.accentOptions.map(([name,color])=>'<button class="accent-choice '+(s.accent.toLowerCase()===color?'active':'')+'" data-action="accent" data-value="'+color+'" title="'+escape(name)+'" aria-label="'+escape(name)+' accent" aria-pressed="'+(s.accent.toLowerCase()===color)+'"><span style="background:'+color+'"></span></button>').join('');
  const tool=(ico,label,action)=>'<button class="settings-tool" data-action="'+action+'">'+icon(ico)+'<span>'+escape(label)+'</span>'+icon('ChevronRight')+'</button>';
- openModal(modalHead('Appearance')+'<div class="modal-body appearance-body"><section class="appearance-section" aria-label="Theme"><h3>Theme</h3><div class="theme-options">'+[['light','Sun','Light'],['dark','Moon','Dark'],['system','Monitor','System']].map(([key,ico,label])=>'<button class="theme-option '+(s.appearance===key?'active':'')+'" data-action="theme" data-value="'+key+'" aria-pressed="'+(s.appearance===key)+'">'+icon(ico)+'<span>'+label+'</span></button>').join('')+'</div></section><section class="appearance-section" aria-label="Accent color"><h3>Accent color</h3><div class="accent-palette">'+swatches+'<label class="custom-accent" title="Choose any accent color">'+icon('Palette')+'<input id="accent-color" aria-label="Custom accent color" type="color" value="'+escape(s.accent)+'"></label></div><p class="modal-copy">Your accent adapts to light and dark themes.</p></section><section class="appearance-section" aria-label="Typography"><h3>Writing style</h3><div class="appearance-type"><div class="font-options" role="group" aria-label="Writing typeface"><button class="'+(s.font==='sans'?'active':'')+'" data-action="font" data-value="sans" aria-pressed="'+(s.font==='sans')+'"><span class="type-example sans">Aa</span><span>Sans</span></button><button class="'+(s.font==='serif'?'active':'')+'" data-action="font" data-value="serif" aria-pressed="'+(s.font==='serif')+'"><span class="type-example serif">Aa</span><span>Serif</span></button></div><div class="setting-row appearance-size"><div><strong>Text size</strong><p>Note body</p></div><div class="font-options"><button data-action="size" data-value="-1" aria-label="Decrease text size" '+(s.size<=14?'disabled':'')+'>−</button><span aria-live="polite">'+s.size+' px</span><button data-action="size" data-value="1" aria-label="Increase text size" '+(s.size>=21?'disabled':'')+'>+</button></div></div></div></section><section class="appearance-section appearance-workspace" aria-label="Workspace settings"><h3>Workspace</h3><div class="settings-links">'+tool('CloudOff','Account & sync','cloud')+tool('Laptop','Install & offline','offline')+tool('ShieldCheck','Backup & recovery','backup')+tool('HardDrive','Local storage','storage')+tool('FileUp','Import notes','import')+tool('ArrowDownToLine','Export notes','export-library')+tool('CircleHelp','Take the tour','tour')+'</div></section><p class="appearance-version">Kano 1.3.0 · Changes save locally first.</p></div>','Appearance settings')
+ openModal(modalHead('Appearance')+'<div class="modal-body appearance-body"><section class="appearance-section" aria-label="Theme"><h3>Theme</h3><div class="theme-options">'+[['light','Sun','Light'],['dark','Moon','Dark'],['system','Monitor','System']].map(([key,ico,label])=>'<button class="theme-option '+(s.appearance===key?'active':'')+'" data-action="theme" data-value="'+key+'" aria-pressed="'+(s.appearance===key)+'">'+icon(ico)+'<span>'+label+'</span></button>').join('')+'</div></section><section class="appearance-section" aria-label="Accent color"><h3>Accent color</h3><div class="accent-palette">'+swatches+'<label class="custom-accent" title="Choose any accent color">'+icon('Palette')+'<input id="accent-color" aria-label="Custom accent color" type="color" value="'+escape(s.accent)+'"></label></div><p class="modal-copy">Your accent adapts to light and dark themes.</p></section><section class="appearance-section" aria-label="Typography"><h3>Writing style</h3><div class="appearance-type"><div class="font-options" role="group" aria-label="Writing typeface"><button class="'+(s.font==='sans'?'active':'')+'" data-action="font" data-value="sans" aria-pressed="'+(s.font==='sans')+'"><span class="type-example sans">Aa</span><span>Sans</span></button><button class="'+(s.font==='serif'?'active':'')+'" data-action="font" data-value="serif" aria-pressed="'+(s.font==='serif')+'"><span class="type-example serif">Aa</span><span>Serif</span></button></div><div class="setting-row appearance-size"><div><strong>Text size</strong><p>Note body</p></div><div class="font-options"><button data-action="size" data-value="-1" aria-label="Decrease text size" '+(s.size<=14?'disabled':'')+'>−</button><span aria-live="polite">'+s.size+' px</span><button data-action="size" data-value="1" aria-label="Increase text size" '+(s.size>=21?'disabled':'')+'>+</button></div></div></div></section><section class="appearance-section appearance-workspace" aria-label="Workspace settings"><h3>Workspace</h3><div class="settings-links">'+tool('CloudOff','Account & sync','cloud')+tool('Laptop','Install & offline','offline')+tool('ShieldCheck','Backup & recovery','backup')+tool('HardDrive','Local storage','storage')+tool('FileUp','Import notes','import')+tool('ArrowDownToLine','Export notes','export-library')+tool('CircleHelp','Take the tour','tour')+'</div></section><p class="appearance-version">Kano 1.4.0 · Changes save locally first.</p></div>','Appearance settings')
  }
  const tagColorOptions=(current)=>M.tagPalette.map(([name,color])=>'<option value="'+color+'" '+(color===current?'selected':'')+'>'+name+'</option>').join('');
  function tagsModal(){const n=activeNote();if(!n||n.archived||n.trashed)return;
@@ -421,11 +541,11 @@ export function mountWorkspace(managed=null) {
    for(const n of result.notes){
     C.validateDocument(n.document)
     const tags=(n.tags||[]).map(t=>{const existing=workspace.tagLibrary.find(x=>x.key===M.tagKey(t.name));return existing||M.ensureTag(workspace,t.name,t.color)}).filter(Boolean).map(t=>t.name)
-    const note=M.create(workspace,destination,{...(n.importId?{id:n.importId}:{}),...(n.itemType==='card'?{itemType:'card'}:{}),title:n.title,document:n.document,body:C.markdown(n.document),plain:C.plainText(n.document),tags});ids.push(note.id)
+    const note=M.create(workspace,destination,{...(n.importId?{id:n.importId}:{}),...(n.itemType==='card'?{itemType:'card'}:{}),...(C.validateMuseumSource(n.museumSource)?{museumSource:n.museumSource,itemType:'document'}:{}),title:n.title,document:n.document,body:C.markdown(n.document),plain:C.plainText(n.document),tags});ids.push(note.id)
    }
    workspace.lastId=ids[0]
    const next=await cloudLock(()=>repo.appendImported(workspace,ids,result.assets))
-   importCandidate=null;resetSessions();typeFilter='all';tagFilters.clear();store=next;selected=ids[0];view=destination==='inbox'?'all':'space:'+destination;mode='read';mobileEditor=true;drawer=false;focusMode=false;inspectorOpen=false
+   importCandidate=null;resetSessions();typeFilter='all';tagFilters.clear();resetSourceFilters();store=next;selected=ids[0];view=destination==='inbox'?'all':'space:'+destination;mode='read';mobileEditor=true;drawer=false;focusMode=false;inspectorOpen=false
    cloudGeneration++;if(cloudActive()&&cloudPhase!=='auth')cloudStatus(navigator.onLine?'pending':'offline');saveStatus('saved');renderAll();endBusy();closeModal();resumeCloudScheduling()
    const filename=result.notes[0]?.source||''
    notify(result.notes.length!==1?result.notes.length+' notes imported':/\.docx$/i.test(filename)?'Word document imported':/\.txt$/i.test(filename)?'Text imported':'Markdown imported')
@@ -515,7 +635,7 @@ export function mountWorkspace(managed=null) {
   const p=KanoPWA.getState()
   let title=p.ready?'Ready offline':!p.hosted?'Preview mode':!p.allowed?'Secure connection required':p.error?'Offline setup needs attention':p.phase==='missing'?'Offline files need repair':'Preparing offline access'
   let desc=p.ready?'Kano’s app files are stored on this device. Your notes are saved separately.':!p.hosted?'Open the hosted or local-server version to install Kano and use offline startup.':!p.allowed?'Open Kano over HTTPS or localhost in a supported browser.':p.error||p.phase==='missing'?'Reconnect and check offline files again.':'Keep Kano open until the offline files are ready.'
-  openModal(modalHead('Install & offline')+'<div class="modal-body">'+settingsBack()+statusCard(p.ready?'CheckCircle2':'CloudOff',title,desc)+(p.hosted?'<div class="connection-line"><span class="connection-dot '+(p.online?'connected':'')+'"></span>'+ (p.online?'Device reports a connection':'Device reports offline')+'</div>':'')+'<div class="settings-stack">'+(p.installed?statusCard('Laptop','Opened as an app','Kano is running in an app window.'):(p.available?actionRow('ArrowDownToLine','Install Kano','Open directly from your home screen or desktop.','pwa-install'):''))+(p.waiting?actionRow('RefreshCw','Apply ready update','Save local changes and reopen Kano.','pwa-apply'):p.allowed?actionRow('RefreshCw','Check for updates','Keep the current release until a new one is ready.','pwa-check',!p.online):'')+(p.allowed&&!p.ready?actionRow('HardDrive','Repair offline files','Re-download app files without clearing notes.','pwa-repair',!p.online):'')+'</div>'+(!p.installed&&!p.available?'<div class="install-guide"><h3>Put Kano on your home screen</h3><div><strong>iPhone & iPad</strong><p>Open in Safari, tap Share, then Add to Home Screen and Open as Web App if shown.</p></div><div><strong>Android</strong><p>In Chrome, open the menu and choose Install app or Add to Home screen.</p></div><div><strong>Windows & desktop</strong><p>In Chrome or Edge, look for the install icon in the address bar or the install option in the browser menu.</p></div></div>':'')+'<p class="modal-copy">Offline access begins after the first successful load. A different browser or device has its own local cache. '+(managed?'Sign in with the same email and password to sync your workspace.':'Connect an account in Settings to sync them.')+'</p><p class="appearance-version">Kano 1.3.0'+(p.version?' · build '+escape(p.version.slice(0,8)):'')+'</p></div>','Install & offline')
+  openModal(modalHead('Install & offline')+'<div class="modal-body">'+settingsBack()+statusCard(p.ready?'CheckCircle2':'CloudOff',title,desc)+(p.hosted?'<div class="connection-line"><span class="connection-dot '+(p.online?'connected':'')+'"></span>'+ (p.online?'Device reports a connection':'Device reports offline')+'</div>':'')+'<div class="settings-stack">'+(p.installed?statusCard('Laptop','Opened as an app','Kano is running in an app window.'):(p.available?actionRow('ArrowDownToLine','Install Kano','Open directly from your home screen or desktop.','pwa-install'):''))+(p.waiting?actionRow('RefreshCw','Apply ready update','Save local changes and reopen Kano.','pwa-apply'):p.allowed?actionRow('RefreshCw','Check for updates','Keep the current release until a new one is ready.','pwa-check',!p.online):'')+(p.allowed&&!p.ready?actionRow('HardDrive','Repair offline files','Re-download app files without clearing notes.','pwa-repair',!p.online):'')+'</div>'+(!p.installed&&!p.available?'<div class="install-guide"><h3>Put Kano on your home screen</h3><div><strong>iPhone & iPad</strong><p>Open in Safari, tap Share, then Add to Home Screen and Open as Web App if shown.</p></div><div><strong>Android</strong><p>In Chrome, open the menu and choose Install app or Add to Home screen.</p></div><div><strong>Windows & desktop</strong><p>In Chrome or Edge, look for the install icon in the address bar or the install option in the browser menu.</p></div></div>':'')+'<p class="modal-copy">Offline access begins after the first successful load. A different browser or device has its own local cache. '+(managed?'Sign in with the same email and password to sync your workspace.':'Connect an account in Settings to sync them.')+'</p><p class="appearance-version">Kano 1.4.0'+(p.version?' · build '+escape(p.version.slice(0,8)):'')+'</p></div>','Install & offline')
  }
  document.addEventListener('kano:pwa-state',()=>{if(!operationBusy&&modal.open&&modal.getAttribute('aria-label')==='Install & offline')offlineModal()})
  let operationBusy=false,restoreCandidate=null,cleanupCandidate=null
@@ -567,7 +687,7 @@ export function mountWorkspace(managed=null) {
  }
  function resetSessions(keepTrail=false){linkDraft=null;if(!keepTrail)linkTrail=[];for(const session of sessions.values())session.destroy();sessions.clear();histories.clear();editTargets.clear();undo=null;toast.hidden=true}
  function replaceView(workspace){
-  descriptors.clear();resetSessions();clearSelection();typeFilter='all';tagFilters.clear();store=M.normalize(workspace);store.notes.forEach(migrate);view='all';mode='read';mobileEditor=false;focusMode=false;inspectorOpen=false;drawer=false;sidebarCollapsed=!!store.settings.sidebar;
+  descriptors.clear();resetSessions();clearSelection();typeFilter='all';tagFilters.clear();resetSourceFilters();store=M.normalize(workspace);store.notes.forEach(migrate);view='all';mode='read';mobileEditor=false;focusMode=false;inspectorOpen=false;drawer=false;sidebarCollapsed=!!store.settings.sidebar;
   selected=store.lastId&&M.byId(store,store.lastId)&&M.active(M.byId(store,store.lastId))?store.lastId:M.filtered(store,'all')[0]?.id||null
   applySettings();saveStatus('saved');renderAll()
  }
@@ -741,7 +861,7 @@ export function mountWorkspace(managed=null) {
   const link=status.link
   const reason=!eligible?'Sharing currently supports text-only active notes, including rich formatting. Images, GIFs and private note links remain private.':!cloudActive()?'Connect and resume your workspace before creating a link.':!status.exists||!same?'This note has not reached the cloud in its current form. Close this dialog and let Kano finish syncing, then try again.':!status.eligible?'This note exceeds the shared document limits or is archived.':''
   openModal(modalHead('Share note')+'<div class="modal-body">'+statusCard(link?'Link2':'ShieldCheck',link?'Link is active':'No public link',link?(link.permission==='edit'?'Anyone with the link can edit the writing.':'Anyone with the link can read the writing.')+' Expires '+new Date(link.expiresAt).toLocaleDateString()+'.':'No public link is active. Account invitations are managed separately.')+
-   '<button class="secondary" data-action="collab-owner">'+icon('ShieldCheck')+' Invite people to collaborate</button><p class="modal-copy">'+escape(M.title(n))+' · Only the title and formatted writing are shared. Tags, spaces, images and the rest of your library stay private.</p>'+
+   '<button class="secondary" data-action="collab-owner">'+icon('ShieldCheck')+' Invite people to collaborate</button><p class="modal-copy">'+escape(M.title(n))+' · Only the title and formatted writing are shared. Tags, spaces, original source links, timestamps, PDFs, images and the rest of your library stay private.</p>'+
    (ready?'<div class="share-options"><label class="share-choice"><input type="radio" name="share-permission" value="read" checked><span><strong>Can read</strong><small>View the note without changing it.</small></span></label><label class="share-choice"><input type="radio" name="share-permission" value="edit"><span><strong>Can edit</strong><small>Anyone with this link can save changes to the original note.</small></span></label></div><div class="field"><label for="share-days">Link expires after</label><select id="share-days"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select></div><p class="modal-copy">'+(link?'Generating a new link immediately replaces the current link. ':'')+'Anyone with the URL has its selected permission until expiry or revocation. Only send it to people you trust.</p><label class="confirm-check"><input type="checkbox" id="operation-confirm"> I understand that anyone with the link can access this note.</label><button class="primary" id="operation-submit" data-action="share-create" disabled>'+ (link?'Replace link':'Create link')+'</button>':'<p class="modal-copy">'+escape(reason||'Sharing is unavailable for this note.')+'</p>')+
    (link?'<button class="secondary" data-action="share-revoke" data-id="'+escape(n.id)+'">'+icon('X')+' Revoke link</button>':'')+
    '<p class="modal-copy">Links remain accessible even when you pause sync or sign out. Revoke explicitly to stop access; expiry and revocation cannot remove copies recipients already made.</p></div>','Share note')
@@ -1072,13 +1192,13 @@ export function mountWorkspace(managed=null) {
    cloudAuth=null;cloudDraft=null;cloudReview=null;await readCloud();announceAccount();endBusy();if(managed){app.hidden=true;await managed.signOut();return}resumeCloudScheduling();await cloudModal();notify(revoked?'Signed out. Local notes remain.':'Signed out locally. Server session revocation could not be confirmed.',null,revoked?'success':'pending')
   }catch(error){endBusy();resumeCloudScheduling();errorModal('Account & sync',error,'cloud')}
  }
- window.addEventListener('online',()=>{if(cloudActive()&&cloudPhase!=='auth'){cloudStatus('pending');cloudSchedule(80)}})
+ window.addEventListener('online',()=>{retryPendingSources();if(cloudActive()&&cloudPhase!=='auth'){cloudStatus('pending');cloudSchedule(80)}})
  window.addEventListener('offline',()=>{if(cloudActive())cloudStatus('offline')})
  window.addEventListener('focus',()=>{if(cloudActive()&&cloudPhase!=='auth')cloudSchedule(150)})
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloudActive()&&cloudPhase!=='auth')cloudSchedule(150)})
  cloudChannel?.addEventListener('message',()=>{if(!cloudAllowed()||!booted||operationBusy)return;void readCloud().then(()=>{if(cloudActive())cloudSchedule(120)}).catch(()=>{})})
  setInterval(()=>{if(document.visibilityState==='visible'&&cloudActive()&&cloudPhase!=='auth')cloudSchedule(0)},45000)
- document.addEventListener('submit',e=>{if(e.target.id==='quick-card-form'){e.preventDefault();if(!cloudApplying&&!operationBusy)void commitQuickCard();return}if(e.target.id==='cloud-auth-form'){void authSubmit(e);return}if(cloudApplying){e.preventDefault();return}if(!['tag-form','space-form','move-form'].includes(e.target.id))return;e.preventDefault();const n=activeNote();if(e.target.id==='tag-form')saveTags()
+ document.addEventListener('submit',e=>{if(e.target.id==='source-form'||e.target.id==='moment-form'){e.preventDefault();if(!cloudApplying&&!operationBusy){if(e.target.id==='source-form')void commitSource();else commitMoment()}return}if(e.target.id==='quick-card-form'){e.preventDefault();if(!cloudApplying&&!operationBusy)void commitQuickCard();return}if(e.target.id==='cloud-auth-form'){void authSubmit(e);return}if(cloudApplying){e.preventDefault();return}if(!['tag-form','space-form','move-form'].includes(e.target.id))return;e.preventDefault();const n=activeNote();if(e.target.id==='tag-form')saveTags()
  else if(e.target.id==='space-form'){const name=$('space-name').value.trim();if(!name)return;if(M.liveSpaces(store).some(s=>s.name.toLowerCase()===name.toLowerCase())){$('space-name').setCustomValidity('A space with that name already exists');$('space-name').reportValidity();return}const s={id:M.uid(),name,color:M.colors[M.liveSpaces(store).length%M.colors.length]};store.spaces.push(s);save();closeModal();switchView('space:'+s.id);notify('Space created')}
  else if(e.target.id==='move-form'&&n){const dest=$('move-select').value;closeModal();stateChange({space:dest},'Note moved to '+M.spaceById(store,dest).name)}});
  document.addEventListener('input',e=>{
@@ -1090,7 +1210,7 @@ export function mountWorkspace(managed=null) {
   else if(e.target.id==='accent-color'&&M.validHex(e.target.value)){store.settings.accent=e.target.value;applySettings();save()}
  });
  document.addEventListener('change',e=>{
-  if(e.target.id==='accent-color')appearanceModal();
+  if(e.target.id==='accent-color')appearanceModal();else if(e.target.id==='source-provider-filter'){providerFilter=e.target.value;if(providerFilter!=='all')typeFilter='link';updateFilter();filterModal()}else if(e.target.id==='source-date-filter'){dateFilter=e.target.value;updateFilter();filterModal()}
  });
  document.addEventListener('paste',e=>{if(mode!=='edit'||!e.target.closest('#note-title'))return;e.preventDefault();const value=e.clipboardData?.getData('text/plain')||'';document.execCommand('insertText',false,value.replace(/\s+/g,' '))});
  document.addEventListener('drop',e=>{if(mode==='edit'&&e.target.closest('#note-title'))e.preventDefault()});
@@ -1102,15 +1222,23 @@ export function mountWorkspace(managed=null) {
   switch(a){
    case 'new':newNote();break;
    case 'new-card':quickCardModal();break;
+   case 'source-menu':menu(b,[{icon:'Link2',label:'Save a link',action:'source-new',value:'link'},{icon:'ImagePlus',label:'Upload image or GIF',action:'source-new',value:'image'},{icon:'FileText',label:'Upload PDF',action:'source-new',value:'pdf'}]);break;
+   case 'source-new':sourceCapture(v);break;
+   case 'source-play':if(n)playSource(n,v);break;
+   case 'source-pdf':if(n)downloadSourcePDF(n);break;
+   case 'source-enrich':if(n&&M.active(n)){const s=safeSource(n);if(s?.type==='link'){if(s.preview==='manual'){M.update(n,{museumSource:{...s,preview:'pending'}});save();renderDocument(true);renderList()}void enrichSource(n,true)}}break;
+   case 'source-hide-preview':if(n&&M.active(n)){const s=safeSource(n);if(s?.type==='link'){M.update(n,{museumSource:{...s,preview:'manual'}});save();renderDocument(true);renderList()}}break;
+   case 'moment-add':momentModal();break;
+   case 'moment-remove':if(n&&M.active(n)){const s=safeSource(n);if(s?.type==='link'){M.update(n,{museumSource:{...s,moments:s.moments.filter(m=>m.id!==b.dataset.id)}});save();refreshSourceMoments(n);renderList();notify('Moment removed')}}break;
    case 'library-expand':libraryExpanded=!libraryExpanded;inspectorOpen=false;focusMode=false;if(libraryExpanded){mode='read';void flushSave()}renderAll();document.querySelector('.gallery-toggle')?.focus({preventScroll:true});break;
    case 'edit-card':if(n&&M.itemType(n)==='card')quickCardModal(n);break;
    case 'convert-card':if(n&&M.itemType(n)==='card'&&M.active(n)){closePopover();typeFilter='all';M.update(n,{itemType:'document'});save();renderAll();notify('Converted to document. Content and connections kept.')}break;
-   case 'type-filter':if(['all','document','card'].includes(v)){typeFilter=v;updateFilter();$('library-facets').querySelector('[data-value="'+v+'"]')?.focus({preventScroll:true})}break;
+   case 'type-filter':if(ITEM_TYPES.some(t=>t[0]===v)){typeFilter=v;if(v!=='all'&&v!=='link')providerFilter='all';updateFilter();$('library-facets').querySelector('[data-value="'+v+'"]')?.focus({preventScroll:true})}break;
    case 'view':switchView(v);break;
    case 'open':if(b.dataset.id===ignoreCardId&&performance.now()<ignoreCardClickUntil){ignoreCardClickUntil=0;ignoreCardId=null;break}if(selecting||e.ctrlKey||e.metaKey||e.shiftKey)toggleCard(b.dataset.id);else selectNote(b.dataset.id);break;
    case 'search':searchModal();break;
    case 'search-more':{searchLimit+=60;renderSearch();$('search-input')?.focus({preventScroll:true});break}
-   case 'search-open':closeModal();typeFilter='all';tagFilters.clear();view='all';selectNote(b.dataset.id);break;
+   case 'search-open':closeModal();typeFilter='all';tagFilters.clear();resetSourceFilters();view='all';selectNote(b.dataset.id);break;
    case 'tag-search':searchModal(v||'');break;
    case 'toggle-mode':setMode(mode==='edit'?'read':'edit');break;
    case 'favorite':if(n){const value=!n.favorite;M.update(n,{favorite:value});save();renderNav();renderList();renderToolbar(n);notify(value?'Added to favorites':'Removed from favorites')}break;
@@ -1129,7 +1257,8 @@ export function mountWorkspace(managed=null) {
    case 'tag-filter':filterModal();break;
    case 'filter-toggle':if(tagFilters.has(v))tagFilters.delete(v);else tagFilters.add(v);updateFilter();filterModal();break;
    case 'filter-remove':tagFilters.delete(v);updateFilter();break;
-   case 'filter-clear':typeFilter='all';tagFilters.clear();updateFilter();if(modal.open)closeModal();break;
+   case 'source-filter-reset':if(v==='provider')providerFilter='all';else dateFilter='all';updateFilter();break;
+   case 'filter-clear':typeFilter='all';tagFilters.clear();resetSourceFilters();updateFilter();if(modal.open)closeModal();break;
    case 'bulk-restore':bulkUpdate({archived:false,trashed:false},'restored');break;
    case 'bulk-trash':bulkUpdate({trashed:true},'moved to Trash');break;
    case 'bulk-archive':bulkUpdate({archived:true},'archived');break;
@@ -1270,7 +1399,7 @@ export function mountWorkspace(managed=null) {
   if(e.key==='Escape'){if(selecting&&!modal.open&&pop.hidden){clearSelection();renderList();return}if(!pop.hidden){e.preventDefault();closePopover();return}if(!modal.open){if(drawer){drawer=false;refreshShell();document.querySelector('.mobile-nav [data-action=sidebar]')?.focus({preventScroll:true})}else if(focusMode){focusMode=false;refreshShell();renderToolbar(activeNote())}}}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();searchModal()}
   if(e.altKey&&e.key.toLowerCase()==='n'&&!modal.open){e.preventDefault();if(e.shiftKey&&view!=='today')quickCardModal();else newNote()}
-  if(modal.open&&$('search-input')&&['ArrowDown','ArrowUp','Enter'].includes(e.key)&&document.activeElement===$('search-input')){e.preventDefault();const r=searchMatches;if(!r.length)return;if(e.key==='Enter'){closeModal();typeFilter='all';tagFilters.clear();view='all';selectNote(r[searchCursor]?.id||r[0].id)}else{searchCursor=(searchCursor+(e.key==='ArrowDown'?1:-1)+r.length)%r.length;renderSearch();$('search-results')?.querySelector('.keyboard-active')?.scrollIntoView({block:'nearest'})}}
+  if(modal.open&&$('search-input')&&['ArrowDown','ArrowUp','Enter'].includes(e.key)&&document.activeElement===$('search-input')){e.preventDefault();const r=searchMatches;if(!r.length)return;if(e.key==='Enter'){closeModal();typeFilter='all';tagFilters.clear();resetSourceFilters();view='all';selectNote(r[searchCursor]?.id||r[0].id)}else{searchCursor=(searchCursor+(e.key==='ArrowDown'?1:-1)+r.length)%r.length;renderSearch();$('search-results')?.querySelector('.keyboard-active')?.scrollIntoView({block:'nearest'})}}
  });
  window.addEventListener('resize',()=>{closePopover();if(innerWidth>760)drawer=false;refreshShell();resizeFields()});
  window.addEventListener('hashchange',()=>{if(new URLSearchParams(location.hash.slice(1)).has('kano_share'))void flushSave().then(()=>location.reload())});

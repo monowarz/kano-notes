@@ -1,12 +1,16 @@
-# Kano 1.3.0 — Idea Museum Phase 1
+# Kano 1.4.0 — Idea Museum: Sources
+
+**Update from 1.2.x or 1.3.0:** follow [MUSEUM-PHASE2-UPDATE.md](MUSEUM-PHASE2-UPDATE.md) first. It includes the required additive SQL migrations and the source-preview Worker setup (no new service or key).
+
+## Earlier: Kano 1.3.0 — Idea Museum Phase 1
 
 See [MUSEUM-PHASE1-UPDATE.md](MUSEUM-PHASE1-UPDATE.md) for Library, Cards, the **required** additive Supabase migration, five-account acceptance, and installation on your existing repository.
 
-# Kano 1.1.1 — account-first update
+## Earlier: Kano 1.1.1 — account-first update
 
 See [ACCOUNT-UPDATE.md](ACCOUNT-UPDATE.md) for installation, profile, local isolation, legacy notes and account acceptance steps. The original architecture below remains in place.
 
-# Kano 1.1 — engineered release
+## Architecture established in Kano 1.1
 アイデアを形にする。はい、可能です。 — Your ideas, made possible.
 
 Kano is a local-first, installable notes application for iOS, Android, Windows and web. This is a complete cumulative engineering release, not a UI redesign or a migration to a different database. Use START-HERE.md for the one-time integrated deployment.
@@ -17,7 +21,7 @@ Kano is a local-first, installable notes application for iOS, Android, Windows a
 - esbuild bundles and splits JS into separately cacheable content-addressed chunks, CSS and fonts; Node-based build and local server, pinned npm lockfile.
 - Installable PWA with canonical-URL pre-cache, SRI, version-specific hashes, bounded cache identity and recovery page independent of the app engine.
 - Supabase PostgreSQL/Auth/private Storage, explicit RPC permissions, RLS, compare-and-swap, sync outbox, revocable read/edit sharing and account invitations. Same schema and project as 1.0.
-- GitHub Actions verifies the pinned build, runs full regression, then optionally deploys the exact tested artifact to Cloudflare Workers Static Assets. It verifies the actual public deployment bytes and offline reboot. No server-side Worker logic or paid service required for ordinary local-first operation.
+- GitHub Actions verifies the pinned build, runs full regression, then optionally deploys the exact tested artifact to Cloudflare Workers Static Assets. It verifies the actual public deployment bytes and offline reboot. Ordinary local-first operation still needs no dynamic service. Phase 2 adds a single, optional, narrowly scoped same-origin source-preview Worker route.
 
 ## Start locally
 Node 22+:
