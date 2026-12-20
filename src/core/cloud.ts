@@ -1,6 +1,7 @@
 import {normalizeProfile,validateProfile,type KanoProfile} from './profile'
 import type {AuthRecord,CloudConfig,CloudSession,PendingPush,PullResult,PushResult,SyncTransport} from './sync-types'
 import {digest} from './sync-records'
+import {identify} from './media'
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export class CloudError extends Error{constructor(message:string,public code:string='cloud',public status=0){super(message);this.name='CloudError'}}
 export function validateCloudConfig(config:CloudConfig):CloudConfig{
@@ -44,6 +45,9 @@ function errorFrom(status:number,data:unknown,auth=false){
  if(status===429)return new CloudError('Too many requests. Wait and try again.','rate',status)
  if(status===403)return new CloudError('Cloud access denied. Check authentication and project policies.','permission',status)
  if(status===404||code==='PGRST202'||code==='42883')return new CloudError('Kano sync endpoints are missing. Run the supplied SQL setup in your Supabase project.','setup',status)
+ if(auth&&['email_address_not_authorized','email_address_invalid','over_email_send_rate_limit','email_send_failed','unexpected_failure'].includes(code))return new CloudError(code==='email_address_not_authorized'?'Email delivery is restricted by the account service. Ask the Kano operator to configure public email delivery.':'Email delivery is unavailable. Wait and try again, or contact the Kano operator.','email-delivery',status)
+ if(auth&&(/otp_expired|invalid_otp|invalid_token/.test(code)||/expired.*token|invalid.*otp/i.test(message)))return new CloudError('That code is invalid or expired. Request a new code and try again.','otp',status)
+ if(auth&&code==='weak_password')return new CloudError('Choose a stronger password and request a new recovery code if needed.','password',status)
  if(auth&&/confirm/i.test(message))return new CloudError('Confirm your email, then sign in.','confirmation',status)
  if(auth&&/already/i.test(message))return new CloudError('Unable to create this account. Try signing in instead.','auth',status)
  if(auth&&status>=400&&status<500)return new CloudError('Sign-in or registration was rejected. Check your email, password and project Auth settings.','auth',status)
@@ -54,6 +58,7 @@ export class CloudClient implements SyncTransport{
  config:CloudConfig
  session:CloudSession|null
  private refreshRunning:Promise<CloudSession>|null=null
+ private recoverySession=false
  constructor(config:CloudConfig,session:CloudSession|null=null,private persist:(record:AuthRecord)=>Promise<void>=async()=>{}){this.config=validateCloudConfig(config);this.session=session}
  private async request(path:string,init:RequestInit={},access?:string,auth=false,allowDuplicate=false,max=20*1048576):Promise<Response>{
   const headers=new Headers(init.headers);headers.set('apikey',this.config.key);if(access)headers.set('Authorization','Bearer '+access)
@@ -81,6 +86,32 @@ export class CloudClient implements SyncTransport{
   const data=await this.authenticate('/auth/v1/signup',{email,password,...(profile?{data:{kano_profile:validateProfile(profile)}}:{})})
   if(!data?.access_token)return null
   this.session=sessionFrom(data);await this.persist({id:'auth',config:this.config,session:this.session});return this.session
+ }
+ // Codes are verified by Auth, never by application state. No reset token is put in a URL.
+ async requestPasswordReset(email:string){
+  await this.request('/auth/v1/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim()})},undefined,true,false,1024*1024)
+ }
+ async resendSignupCode(email:string){
+  await this.request('/auth/v1/resend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim(),type:'signup'})},undefined,true,false,1024*1024)
+ }
+ async verifyEmailCode(email:string,token:string,type:'email'|'recovery'){
+  if(!/^[0-9]{6,10}$/.test(token)||!['email','recovery'].includes(type))throw new CloudError('Enter the numeric code from your email.','otp')
+  const data=await this.authenticate('/auth/v1/verify',{email:email.trim(),token,type})
+  const session=sessionFrom(data)
+  if(session.user.email.toLowerCase()!==email.trim().toLowerCase())throw new CloudError('Account changed unexpectedly.','auth')
+  // Intentionally do NOT persist: confirmation and recovery sessions are temporary.
+  this.session=session;this.recoverySession=type==='recovery';return session
+ }
+ async resetPassword(password:string){
+  if(!this.recoverySession||!this.session||password.length<8||new TextEncoder().encode(password).length>72)throw new CloudError('Choose a password between 8 and 72 characters.','password')
+  const user=await jsonBody(await this.request('/auth/v1/user',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})},this.session.access_token,true,false,1024*1024),1024*1024)
+  if(user?.id!==this.session.user.id)throw new CloudError('Account changed unexpectedly.','auth')
+  return true
+ }
+ async storageUsage(){
+  const data=await jsonBody(await this.authorized('/rest/v1/rpc/kano_beta_storage_usage',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'},false,65536),65536)
+  if(!data||!['usedBytes','maxBytes','objects','maxObjects'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||data.maxBytes<1||data.maxObjects<1||typeof data.available!=='boolean')throw new CloudError('Unexpected storage usage response.','protocol')
+  return data as {usedBytes:number;maxBytes:number;objects:number;maxObjects:number;available:boolean}
  }
  private async refresh(){
   if(!this.session)throw new CloudError('Sign in to connect your workspace.','auth')
@@ -115,7 +146,7 @@ export class CloudClient implements SyncTransport{
  }
  async signOut(){
   if(!this.session)return true
-  try{await this.request('/auth/v1/logout?scope=local',{method:'POST'},this.session.access_token,true,false,1024*1024);this.session=null;return true}catch{this.session=null;return false}
+  try{await this.request('/auth/v1/logout?scope=local',{method:'POST'},this.session.access_token,true,false,1024*1024);this.session=null;this.recoverySession=false;return true}catch{this.session=null;this.recoverySession=false;return false}
  }
  async pull(since:number):Promise<PullResult>{
   const data=await jsonBody(await this.authorized('/rest/v1/rpc/kano_sync_pull',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({p_since:since})}))
@@ -140,14 +171,24 @@ export class CloudClient implements SyncTransport{
  }
  private assetPath(hash:string){if(!this.session||!UUID.test(this.session.user.id)||!/^[a-f0-9]{64}$/.test(hash))throw new CloudError('Invalid media identity.','protocol');return 'kano-media/'+this.session.user.id+'/'+hash}
  async upload(hash:string,blob:Blob){
+  if(!['image/png','image/jpeg','image/webp','image/gif'].includes(blob.type)||blob.size<1||blob.size>5*1048576)throw new CloudError('Unsupported image size or format.','limit')
+  if(identify(new Uint8Array(await blob.slice(0,16).arrayBuffer()))!==blob.type)throw new CloudError('Image signature does not match its format.','protocol')
   if(await digest(blob)!==hash)throw new CloudError('Local image checksum does not match.','protocol')
-  const response=await this.authorized('/storage/v1/object/'+this.assetPath(hash),{method:'POST',headers:{'Content-Type':blob.type,'x-upsert':'false','cache-control':'max-age=0'},body:blob},true,1024*1024)
+  let response:Response
+  try{response=await this.authorized('/storage/v1/object/'+this.assetPath(hash),{method:'POST',headers:{'Content-Type':blob.type,'x-upsert':'false','cache-control':'max-age=0'},body:blob},true,1024*1024)}catch(error){
+   if(error instanceof CloudError&&['permission','cloud','limit'].includes(error.code)){
+    // An existing immutable blob may already be present even if new admission is paused.
+    try{await this.download(hash,blob.type,blob.size);return}catch{}
+    throw new CloudError('Cloud upload refused (capacity, file policy, or account access). Your local file is safe; check Cloud storage in Account & sync.','limit',error.status)}
+   throw error
+  }
   if(!response.ok){const existing=await this.download(hash,blob.type,blob.size);if(await digest(existing)!==hash)throw new CloudError('Cloud image already exists with different bytes.','protocol')}
  }
  async download(hash:string,mime:string,size:number){
   if(!Number.isSafeInteger(size)||size<1||size>5*1048576)throw new CloudError('Invalid image size.','limit')
   const response=await this.authorized('/storage/v1/object/authenticated/'+this.assetPath(hash),{method:'GET'},false,Math.max(size,65536))
   const bytes=await response.arrayBuffer();if(bytes.byteLength!==size)throw new CloudError('Cloud image length does not match.','protocol')
-  const blob=new Blob([bytes],{type:mime});if(await digest(blob)!==hash)throw new CloudError('Cloud image checksum does not match.','protocol');return blob
+  const blob=new Blob([bytes],{type:mime});if(!['image/png','image/jpeg','image/webp','image/gif'].includes(blob.type)||blob.size<1||blob.size>5*1048576)throw new CloudError('Unsupported image size or format.','limit')
+  if(await digest(blob)!==hash)throw new CloudError('Cloud image checksum does not match.','protocol');return blob
  }
 }

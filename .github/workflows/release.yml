@@ -18,6 +18,8 @@ jobs:
       KANO_SUPABASE_PUBLIC_KEY: ${{ vars.KANO_SUPABASE_PUBLIC_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -35,7 +37,7 @@ jobs:
           name: kano-verified-dist
           path: dist/
           include-hidden-files: true
-          retention-days: 2
+          retention-days: 7
   deploy:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.KANO_DEPLOY_ENABLED == 'true'
@@ -43,6 +45,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

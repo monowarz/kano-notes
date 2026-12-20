@@ -67,23 +67,79 @@ export async function mountAccountGateway(config,mount){
  function status(text,error=false){
   const el=$('account-message');if(el){el.textContent=text;el.dataset.error=String(error)}
  }
+ const cooldowns=new Map()
+ function retryAllowed(kind){const until=cooldowns.get(kind+'|'+authEmail.toLowerCase())||0;return Date.now()>=until}
+ function markSent(kind){cooldowns.set(kind+'|'+authEmail.toLowerCase(),Date.now()+60000)}
+ const emailField=()=>'<div class="field"><label for="account-email">Email</label><input id="account-email" type="email" required autocomplete="username" autocapitalize="none" value="'+escape(authEmail)+'"></div>'
+ const codeField=()=>'<div class="field"><label for="account-code">Email code</label><input id="account-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required placeholder="Enter your code"><small>Use the latest code from your email.</small></div>'
+ const newPasswordFields=()=>'<div class="field"><label for="account-password">New password</label><input id="account-password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required><small>At least 8 characters. Use a unique password.</small></div><div class="field"><label for="account-password-confirm">Confirm new password</label><input id="account-password-confirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></div>'
  function gateScreen(kind='signin',message=''){
   mode=kind;root.hidden=false;document.getElementById('app').hidden=true;$('boot-screen')?.remove()
-  const signup=kind==='signup'
-  root.innerHTML='<section class="auth-panel"><div class="auth-brand"><span class="brandmark">'+mark+'</span><span>Kano</span></div><div class="auth-intro"><h1>'+ (signup?'Make room for your ideas.':'Welcome back.')+'</h1><p>'+(signup?'Create your Kano account.':'Sign in to your personal workspace.')+'</p></div>'+
-  '<div class="auth-switch" role="group" aria-label="Account access"><button type="button" data-gate="signin" aria-pressed="'+!signup+'">Sign in</button><button type="button" data-gate="signup" aria-pressed="'+signup+'">Create account</button></div>'+
-  '<form id="account-form" class="auth-form">'+(signup?profileFields(blank()):'')+'<div class="field"><label for="account-email">Email</label><input id="account-email" type="email" required autocomplete="username" autocapitalize="none" value="'+escape(authEmail)+'"></div><div class="field"><label for="account-password">Password</label><input id="account-password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" '+(signup?'minlength="8" ':'')+'required maxlength="1024">'+(signup?'<small>At least 8 characters.</small>':'')+'</div>'+
-  (signup?'<p class="auth-explain">Choose an illustrated avatar now or upload your own photo after sign-in.</p>':'')+'<button class="primary auth-submit" type="submit">'+(signup?'Create account':'Sign in')+'</button></form>'+
-  '<p id="account-message" role="status" aria-live="polite">'+escape(message||(!navigator.onLine?'You’re offline. Connect to sign in on this device.':''))+'</p><div class="auth-bottom"><span id="auth-offline-state"></span>'+(legacyAvailable?'<button type="button" class="auth-link" data-gate="legacy">Export previous local workspace</button>':'')+'<button type="button" class="auth-link" id="auth-update" data-gate="update">Check for updates</button></div><p class="auth-explain">Your ideas, made possible. <span lang="ja">可能</span></p></section>'
+  const signup=kind==='signup',regular=kind==='signin'||signup,confirming=kind==='confirm',requesting=kind==='recover',resetting=kind==='reset'
+  const headings={signup:'Make room for your ideas.',signin:'Welcome back.',confirm:'Verify your email.',recover:'Reset your password.',reset:'Choose a new password.',privacy:'Your data, your choice.'}
+  const descriptions={signup:'Create your Kano account.',signin:'Sign in to your personal workspace.',confirm:'Enter the code from your registration email, or confirm using the email link and sign in.',recover:'We’ll send a one-time recovery code if the address is eligible.',reset:'Enter the recovery code and choose a new password.',privacy:'A plain-language overview of Kano’s data handling.'}
+  let body=''
+  if(regular){
+   body='<div class="auth-switch" role="group" aria-label="Account access"><button type="button" data-gate="signin" aria-pressed="'+!signup+'">Sign in</button><button type="button" data-gate="signup" aria-pressed="'+signup+'">Create account</button></div>'+
+   '<form id="account-form" class="auth-form">'+(signup?profileFields(blank()):'')+emailField()+'<div class="field"><label for="account-password">Password</label><input id="account-password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" '+(signup?'minlength="8" ':'')+'required maxlength="1024">'+(signup?'<small>At least 8 characters.</small>':'')+'</div>'+
+   (signup?'<p class="auth-explain">Choose an illustrated avatar now or upload your own photo after sign-in. Your account is stored privately by the configured account service.</p>':'')+'<button class="primary auth-submit" type="submit">'+(signup?'Create account':'Sign in')+'</button></form>'+
+   (!signup?'<div class="auth-help"><button type="button" class="auth-link" data-gate="recover">Forgot password?</button><button type="button" class="auth-link" data-gate="confirm">Verify email</button></div>':'')
+  }else if(kind==='privacy'){
+   body='<div class="auth-privacy"><p><strong>Private by account.</strong> Your email and profile are stored in the account service. Notes, media, tags and spaces you sync are stored in the cloud and on your signed-in devices. Data is not end-to-end encrypted.</p><p><strong>You choose what to share.</strong> Sharing links and invited collaborators grant access to selected documents. You may revoke access. YouTube thumbnails and playback contact the provider; private notes are not sent to the local AI model unless you select excerpts.</p><p><strong>Your copies.</strong> Export backups from Settings. Signing out locks this app account but does not erase local browser storage or cloud data. Request account deletion from the Kano service operator; do not share your password or codes.</p><p>Cloud access depends on available service capacity. Save a backup before removing data from a device.</p></div><button type="button" class="secondary" data-gate="signin">Back to sign in</button>'
+  }else{
+   body='<form id="account-form" class="auth-form">'+emailField()+(confirming||resetting?codeField():'')+(resetting?newPasswordFields():'')+'<button class="primary auth-submit" type="submit">'+(confirming?'Verify email':requesting?'Send recovery code':'Reset password')+'</button></form><div class="auth-help"><button type="button" class="auth-link" data-gate="signin">Back to sign in</button>'+(confirming?'<button type="button" class="auth-link" data-gate="resend">Resend verification code</button>':resetting?'<button type="button" class="auth-link" data-gate="recover">Request another code</button>':'<button type="button" class="auth-link" data-gate="reset">I already have a code</button>')+'</div>'
+  }
+  root.innerHTML='<section class="auth-panel"><div class="auth-brand"><span class="brandmark">'+mark+'</span><span>Kano</span></div><div class="auth-intro"><h1>'+headings[kind]+'</h1><p>'+descriptions[kind]+'</p></div>'+body+
+  '<p id="account-message" role="status" aria-live="polite">'+escape(message||(!navigator.onLine?'You’re offline. Connect to manage your account.':''))+'</p><div class="auth-bottom"><span id="auth-offline-state"></span>'+(legacyAvailable?'<button type="button" class="auth-link" data-gate="legacy">Export previous local workspace</button>':'')+'<button type="button" class="auth-link" id="auth-update" data-gate="update">Check for updates</button></div>'+(kind!=='privacy'?'<button class="auth-link auth-privacy-link" type="button" data-gate="privacy">Privacy & your data</button>':'')+'<p class="auth-explain">Your ideas, made possible. <span lang="ja">可能</span></p></section>'
   updateStatus()
-  $('account-form').onsubmit=signIn
+  if($('account-form'))$('account-form').onsubmit=regular?signIn:manageEmail
   root.querySelectorAll('[data-gate]').forEach(b=>b.onclick=async()=>{
    if(busy)return
-   authEmail=$('account-email')?.value||authEmail
+   authEmail=$('account-email')?.value.trim()||authEmail
    if(b.dataset.gate==='legacy'){await legacyExport();return}
    if(b.dataset.gate==='update'){await updateApp();return}
+   if(b.dataset.gate==='resend'){await resendCode(b);return}
    gateScreen(b.dataset.gate)
   })
+ }
+ async function resendCode(btn){
+  if(busy||!$('account-email')?.reportValidity())return
+  if(!retryAllowed('confirm')){status('Wait at least 60 seconds before requesting another code.',true);return}
+  busy=true;btn.disabled=true
+  try{
+   if(!navigator.onLine)throw Error('Connect to the internet to request a code.')
+   await new C.CloudClient(config).resendSignupCode(authEmail);markSent('confirm')
+   status('If this address is eligible, another verification email has been requested.')
+  }catch(e){status(e.message,true)}finally{busy=false;btn.disabled=false}
+ }
+ async function manageEmail(e){
+  e.preventDefault();if(busy)return;busy=true
+  const btn=e.target.querySelector('[type=submit]');btn.disabled=true;authEmail=$('account-email').value.trim()
+  const client=new C.CloudClient(config)
+  let verified=false
+  try{
+   if(!navigator.onLine)throw Error('Connect to the internet to manage your account.')
+   if(mode==='recover'){
+    if(!retryAllowed('recover'))throw Error('Wait at least 60 seconds before requesting another code.')
+    await client.requestPasswordReset(authEmail);markSent('recover')
+    gateScreen('reset','If this address is eligible, check your email for a recovery code.');return
+   }
+   const token=$('account-code').value.trim()
+   if(mode==='confirm'){
+    await client.verifyEmailCode(authEmail,token,'email');verified=true
+    await client.signOut()
+    gateScreen('signin','Email verified. Sign in with your password.');return
+   }
+   const password=$('account-password').value
+   if(password!==$('account-password-confirm').value)throw Error('Your passwords do not match.')
+   if(password.length<8||new TextEncoder().encode(password).length>72)throw Error('Use at least 8 characters and no more than 72 UTF-8 bytes.')
+   await client.verifyEmailCode(authEmail,token,'recovery');verified=true
+   await client.resetPassword(password);await client.signOut()
+   gateScreen('signin','Password updated. Sign in with your new password.')
+  }catch(error){
+   if(verified){await client.signOut();gateScreen('recover','The password was not confirmed as updated. Try signing in or request a new recovery code.')}
+   else status(error.message,true)
+  }finally{busy=false;if(btn.isConnected)btn.disabled=false}
  }
  function updateStatus(){const s=KanoPWA.getState(),el=$('auth-offline-state');if(el)el.textContent=s.ready?'Ready offline':navigator.onLine?'Preparing offline files…':'Offline';const b=$('auth-update');if(b)b.textContent=s.waiting?'Apply ready update':'Check for updates'}
  document.addEventListener('kano:pwa-state',updateStatus)
@@ -194,7 +250,7 @@ export async function mountAccountGateway(config,mount){
    const password=$('account-password').value
    const client=new C.CloudClient(config,null,async r=>{record=r})
    const session=signup?await client.signUp(authEmail,password,initial):await client.signIn(authEmail,password)
-   if(!session){gateScreen('signin','Check your email to confirm registration, then return here and sign in.');return}
+   if(!session){markSent('confirm');gateScreen('confirm','Check your email for the verification code or confirmation link.');return}
    const pointer=await directory.route(record);nextRepo=new C.Repository(pointer.dbName)
    await lock(()=>nextRepo.setAuth(record));nextRepo.close();nextRepo=null
    await directory.setActive(pointer)

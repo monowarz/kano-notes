@@ -1,8 +1,9 @@
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs')
-const {createStaticServer}=require('../tools/static-server.cjs')
+const {staticHandler}=require('../tools/static-server.cjs'),http=require('node:http')
 const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist'),release=require('../dist/release.json')
-let old=false,requests=[]
-const server=createStaticServer({dir:dist,canonical:true,onRequest:p=>requests.push(p),override:rel=>old&&['index.html','sw.js','manifest.webmanifest'].includes(rel)?fs.readFileSync(path.join(__dirname,'fixtures','legacy-v1',rel)):null})
+let old=false,requests=[],serverOffline=false,blockedRequests=[]
+const handler=staticHandler({dir:dist,canonical:true,onRequest:p=>requests.push(p),override:rel=>old&&['index.html','sw.js','manifest.webmanifest'].includes(rel)?fs.readFileSync(path.join(__dirname,'fixtures','legacy-v1',rel)):null})
+const server=http.createServer((req,res)=>{if(serverOffline){blockedRequests.push(new URL(req.url,'http://localhost').pathname);res.writeHead(503);return res.end('Offline test: origin unavailable')}handler(req,res)})
 const verify=(label,test)=>{assert(test,label);console.log('PASS',label)}
 ;(async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/'
@@ -33,12 +34,16 @@ const verify=(label,test)=>{assert(test,label);console.log('PASS',label)}
   },release.files))
   await page.reload();await active(page)
   verify('normal root navigation succeeds after worker activation',await page.locator('#note-title').innerText()==='Migration note')
-  const before=requests.length
+  // Browser service-worker update checks can bypass page network emulation.
+  // Refuse all origin responses too; no shell asset can be served from the network.
+  const before=requests.length;serverOffline=true;blockedRequests=[]
   await ctx.setOffline(true);await page.close();page=await ctx.newPage();await page.goto(url);await active(page)
-  verify('cold offline startup loads external JavaScript, CSS and data',await page.locator('#note-title').innerText()==='Migration note'&&requests.length===before)
+  await page.waitForFunction(()=>document.querySelector('#note-title')?.innerText==='Migration note')
+  verify('cold offline startup loads external JavaScript, CSS and data',await page.locator('#note-title').innerText()==='Migration note'&&requests.length===before&&blockedRequests.every(p=>p==='/sw.js'))
   await page.goto(url+'index.html');await active(page)
   verify('explicit index.html offline navigation succeeds',await page.locator('#note-title').innerText()==='Migration note')
-  await ctx.close()
+  verify('offline origin never served an app asset',requests.length===before&&blockedRequests.every(p=>p==='/sw.js'))
+  await ctx.close();serverOffline=false
   // 2. Clean mobile and desktop profiles under canonical routing.
   for(const [width,mobile] of [[390,true],[1440,false]]){
    const profile=await browser.newContext({viewport:{width,height:844},isMobile:mobile,hasTouch:mobile})
@@ -55,6 +60,6 @@ const verify=(label,test)=>{assert(test,label);console.log('PASS',label)}
    }
    await profile.close()
   }
-  console.log('HOSTING CHECKS PASSED:',process.env.KANO_SUPABASE_URL&&process.env.KANO_SUPABASE_PUBLIC_KEY?10:9)
+  console.log('HOSTING CHECKS PASSED:',process.env.KANO_SUPABASE_URL&&process.env.KANO_SUPABASE_PUBLIC_KEY?11:10)
  }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);server.close();process.exitCode=1})

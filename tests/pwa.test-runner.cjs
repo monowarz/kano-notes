@@ -35,7 +35,7 @@ async function run(){
   const setTitle=async title=>{await page.locator('#note-title').fill(title);await saved()}
   const close=()=>button('Close dialog').click()
   const settings=async(label)=>{await button('Settings').click();await button(label,false).click()}
-  const ready=()=>page.waitForFunction(()=>KanoPWA.getState().ready===true,{},{timeout:25000})
+  const ready=()=>page.waitForFunction(()=>globalThis.KanoPWA?.getState().ready===true,undefined,{timeout:25000})
   const openNote=async title=>{await button(title).click();await page.locator('#note-title').filter({hasText:title}).waitFor()}
   const upload=async(file)=>{const [chooser]=await Promise.all([page.waitForEvent('filechooser'),button('Insert image or GIF').click()]);await chooser.setFiles(file)}
   const backupDownload=async()=>{await settings('Backup & recovery');const [d]=await Promise.all([page.waitForEvent('download'),button('Create a backup',false).click()]);const p=await d.path();const bytes=fs.readFileSync(p);await page.getByRole('dialog',{name:'Backup & recovery'}).getByText('Create a backup',{exact:true}).waitFor();return {bytes,name:d.suggestedFilename()}}
@@ -93,7 +93,7 @@ async function run(){
   release=1
   const fresh=await browser.newContext({viewport:{width:390,height:844},acceptDownloads:true,isMobile:true,hasTouch:true});const mobile=await fresh.newPage()
   await mobile.goto(url);await mobile.getByRole('button',{name:'Skip tour'}).click()
-  await mobile.waitForFunction(()=>KanoPWA.getState().ready)
+  await mobile.waitForFunction(()=>globalThis.KanoPWA?.getState().ready===true)
   await mobile.getByRole('button',{name:'Menu',exact:true}).click();await mobile.getByRole('button',{name:'Settings',exact:true}).click();await mobile.getByRole('button',{name:'Backup & recovery',exact:false}).click()
   const [chooser]=await Promise.all([mobile.waitForEvent('filechooser'),mobile.getByRole('button',{name:'Restore from backup',exact:false}).click()]);await chooser.setFiles({name:'transfer.kano',mimeType:'application/vnd.kano.backup',buffer:backup.bytes})
   await mobile.getByText('Backup verified',{exact:true}).waitFor();await mobile.screenshot({path:path.join(root,'docs/pwa-mobile-restore.png')});await mobile.locator('#operation-confirm').check();await mobile.getByRole('button',{name:'Restore workspace',exact:true}).click();await mobile.getByText('Workspace restored',{exact:true}).waitFor()

@@ -1,6 +1,13 @@
-# Kano 1.6.0 — Idea Museum: Tables & Planning
+# Kano 1.8.0 — Idea Museum: Public Beta & Release Readiness
 
-**Start here:** [MUSEUM-PHASE4-UPDATE.md](MUSEUM-PHASE4-UPDATE.md) is the cumulative update guide. Run the additive 07 SQL migration before deploying.
+**Start here:** [MUSEUM-PHASE6-UPDATE.md](MUSEUM-PHASE6-UPDATE.md) is the cumulative update guide. Apply SQL 08 and run SQL 09. Public launch requires verified email delivery, real five-account testing and live device checks.
+
+## Earlier: Kano 1.7.0 — Idea Studio
+See [MUSEUM-PHASE5-UPDATE.md](MUSEUM-PHASE5-UPDATE.md).
+
+## Earlier: Kano 1.6.0 — Tables & Planning
+
+See [MUSEUM-PHASE4-UPDATE.md](MUSEUM-PHASE4-UPDATE.md) for the table engine and mandatory earlier 07 SQL migration.
 
 ## Earlier: Kano 1.5.0 — Curated Spaces & Connections
 
@@ -38,7 +45,7 @@ npm ci
 npm run verify
 npm start
 ```
-Or use the included prebuilt dist folder and `node serve.cjs` without installing packages. Windows launcher opens http://localhost:8000/. Preview files are separate offline-only review tools. For the test backend, `node start-sync-demo.cjs`, open http://127.0.0.1:8001/ and use only invented credentials; the in-memory emulator is not a production database.
+After a build, use the generated dist folder and `node serve.cjs`. Windows launcher opens http://localhost:8000/. Preview files are separate offline-only review tools. For the test backend, `node start-sync-demo.cjs`, open http://127.0.0.1:8001/ and use only invented credentials; the in-memory emulator is not a production database.
 
 ## Repository structure
 ```

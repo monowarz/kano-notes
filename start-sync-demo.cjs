@@ -3,8 +3,11 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
 const {checkShareDocument:shareCheck,canonical,validateMuseumSource,validMemberships,validParent,validConnections,validateMuseumTable}=require('./demo-validation.cjs')
 const MIB=1048576,root=path.join(__dirname,'dist')
-function createDemoServer({port=8001}={}){
+function createDemoServer({port=8001,confirmEmail=false,betaLimits={}}={}){
  const accounts=new Map(),tokens=new Map(),refresh=new Map(),workspaces=new Map(),media=new Map(),shares=new Map(),memberships=new Map()
+ const mail=new Map(),codes=new Map(),limits={bytes:25*MIB,objects:500,totalBytes:700*MIB,totalObjects:10000,...betaLimits}
+ const issueCode=(user,type)=>{const code=crypto.randomInt(0,1000000).toString().padStart(6,"0");codes.set(user.email+"|"+type,{code,expires:Date.now()+600000,tries:0});mail.set(user.email+"|"+type,code)}
+ const usage=uid=>{const all=[...media],own=all.filter(([k])=>k.startsWith(uid+"/")),bytes=own.reduce((n,[,v])=>n+v.length,0),total=all.reduce((n,[,v])=>n+v.length,0);return {usedBytes:bytes,maxBytes:limits.bytes,objects:own.length,maxObjects:limits.objects,available:bytes<limits.bytes&&own.length<limits.objects&&total<limits.totalBytes&&all.length<limits.totalObjects}}
  const faults={loseNextAck:false,failNextPush:false,loseShareAck:false,loseCollabAck:false}
  const metrics={pulls:0,pushes:0,uploads:0,applied:0,sharedWrites:0,collabWrites:0,replayed:0}
  const createToken=()=>crypto.randomBytes(32).toString('hex')
@@ -13,7 +16,7 @@ function createDemoServer({port=8001}={}){
  const json=async(req,max=8*MIB)=>JSON.parse((await body(req,max)).toString())
  const bearer=req=>String(req.headers.authorization??'').replace(/^Bearer /,'')
  const getUser=req=>{const token=tokens.get(bearer(req));return token&&token.expires>Date.now()?token.user:null}
- const session=user=>{const access_token=createToken(),refresh_token=createToken(),expires=Date.now()+3600000;tokens.set(access_token,{user,expires,refresh:refresh_token});refresh.set(refresh_token,user);return {access_token,refresh_token,expires_in:3600,expires_at:Math.floor(expires/1000),user:{id:user.id,email:user.email}}}
+ const session=(user,purpose="normal")=>{const access_token=createToken(),refresh_token=createToken(),expires=Date.now()+3600000;tokens.set(access_token,{user,expires,refresh:refresh_token,purpose});refresh.set(refresh_token,user);return {access_token,refresh_token,expires_in:3600,expires_at:Math.floor(expires/1000),user:{id:user.id,email:user.email}}}
  const state=user=>{if(!workspaces.has(user.id))workspaces.set(user.id,{head:0,records:new Map(),ops:new Map()});return workspaces.get(user.id)}
  const digest=b=>crypto.createHash('sha256').update(b).digest('hex')
  const eligible=r=>{if(!r||r.entry.kind!=='note'||r.entry.payload.archived!==false||r.entry.payload.trashed!==false)return false;try{shareCheck(r.entry.payload.title,r.entry.payload.document);return true}catch{return false}}
@@ -31,9 +34,23 @@ function createDemoServer({port=8001}={}){
      let user=accounts.get(address)
      if(target.endsWith('signup')){
       if(user||password.length<8)return response(res,400,{message:'Already registered or invalid password'})
-      const salt=crypto.randomBytes(16);user={id:crypto.randomUUID(),email:address,salt,hash:crypto.scryptSync(password,salt,32),metadata:data||{}};accounts.set(address,user)
+      const salt=crypto.randomBytes(16);user={id:crypto.randomUUID(),email:address,salt,hash:crypto.scryptSync(password,salt,32),metadata:data||{},confirmed:!confirmEmail};accounts.set(address,user);if(confirmEmail){issueCode(user,"email");return response(res,200,{user:{id:user.id,email:user.email},session:null})}
      }else if(!user||!crypto.timingSafeEqual(crypto.scryptSync(password,user.salt,32),user.hash))return response(res,400,{message:'Invalid credentials'})
+     if(!user.confirmed)return response(res,400,{code:'email_not_confirmed',message:'Email not confirmed'})
      return response(res,200,session(user))
+    }
+    if(target==='/auth/v1/recover'||target==='/auth/v1/resend'){
+     const {email,type}=await json(req,65536),user=accounts.get(String(email||'').trim().toLowerCase())
+     if(target.endsWith('recover')&&user?.confirmed)issueCode(user,'recovery')
+     if(target.endsWith('resend')&&type==='signup'&&user&&!user.confirmed)issueCode(user,'email')
+     return response(res,200,{})
+    }
+    if(target==='/auth/v1/verify'){
+     const {email,token,type}=await json(req,65536),address=String(email||'').trim().toLowerCase(),user=accounts.get(address),key=address+'|'+type,code=codes.get(key)
+     if(!user||!['email','recovery'].includes(type)||!code||code.expires<Date.now()||code.tries>=5)return response(res,400,{code:'otp_expired',message:'Token expired or invalid'})
+     code.tries++;if(code.code!==token)return response(res,400,{code:'otp_expired',message:'Token expired or invalid'})
+     codes.delete(key);if(type==='email')user.confirmed=true
+     return response(res,200,session(user,type==='recovery'?'recovery':'normal'))
     }
     if(target==='/auth/v1/token'&&u.searchParams.get('grant_type')==='refresh_token'){
      const {refresh_token}=await json(req,65536),user=refresh.get(refresh_token)
@@ -65,7 +82,10 @@ function createDemoServer({port=8001}={}){
     const user=getUser(req);if(!user)return response(res,401,{message:'Authentication required'})
     if(target==='/auth/v1/user'){
      const user=getUser(req);if(!user)return response(res,401,{message:'Not authenticated'})
-     if(req.method==='PUT'){const {data}=await json(req,65536);user.metadata={...user.metadata,...data}}
+     if(req.method==='PUT'){const {data,password}=await json(req,65536);if(password!==undefined){
+      if(tokens.get(bearer(req))?.purpose!=='recovery'||typeof password!=='string'||password.length<8||Buffer.byteLength(password)>72)return response(res,400,{code:'weak_password',message:'Invalid recovery password'})
+      user.salt=crypto.randomBytes(16);user.hash=crypto.scryptSync(password,user.salt,32)
+     }else user.metadata={...user.metadata,...data}}
      if(!['GET','PUT'].includes(req.method))return response(res,405,{message:'Method not allowed'})
      return response(res,200,{id:user.id,email:user.email,user_metadata:user.metadata||{}})
     }
@@ -124,6 +144,7 @@ function createDemoServer({port=8001}={}){
      }
      return response(res,404,{message:'Demo endpoint missing'})
     }
+    if(target==='/rest/v1/rpc/kano_beta_storage_usage')return response(res,200,usage(user.id))
     if(target==='/rest/v1/rpc/kano_sync_pull'){
      const {p_since}=await json(req,65536),s=state(user);metrics.pulls++
      if(!Number.isSafeInteger(p_since)||p_since<0||p_since>s.head)return response(res,400,{message:'Invalid cursor'})
@@ -173,7 +194,7 @@ function createDemoServer({port=8001}={}){
      const [,authenticated,uid,hash]=match;if(uid!==user.id)return response(res,403,{message:'Account access denied'})
      const key=uid+'/'+hash
      if(req.method==='GET'&&authenticated){const b=media.get(key);if(!b)return response(res,404,{message:'Image missing'});res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':b.length,'Cache-Control':'no-store'});return res.end(b)}
-     if(req.method==='POST'&&!authenticated){const b=await body(req,5*MIB);if(digest(b)!==hash)return response(res,400,{message:'Image checksum does not match'});if(media.has(key))return response(res,409,{error:'Duplicate'});if([...media].filter(([k])=>k.startsWith(uid+'/')).reduce((n,[,v])=>n+v.length,0)+b.length>100*MIB)return response(res,400,{message:'Cloud image limit reached'});media.set(key,b);metrics.uploads++;return response(res,200,{Key:'kano-media/'+key})}
+     if(req.method==='POST'&&!authenticated){const b=await body(req,5*MIB);if(digest(b)!==hash)return response(res,400,{message:'Image checksum does not match'});if(media.has(key))return response(res,409,{error:'Duplicate'});const u=usage(uid);if(!['image/png','image/jpeg','image/webp','image/gif'].includes(req.headers['content-type'])||!u.available||u.usedBytes+b.length>limits.bytes||[...media.values()].reduce((n,v)=>n+v.length,0)+b.length>limits.totalBytes)return response(res,400,{message:'Cloud image limit reached'});media.set(key,b);metrics.uploads++;return response(res,200,{Key:'kano-media/'+key})}
     }
     return response(res,404,{message:'Demo endpoint missing'})
    }
@@ -184,7 +205,7 @@ function createDemoServer({port=8001}={}){
    res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'});if(req.method==='HEAD')return res.end();fs.createReadStream(file).pipe(res)
   }catch(error){if(!res.headersSent)response(res,400,{message:'Invalid demo request'});else res.end()}
  })
- return {server,metrics,faults,accounts,workspaces,media,shares,memberships,start:()=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>resolve('http://127.0.0.1:'+server.address().port))})}
+ return {server,metrics,faults,accounts,workspaces,media,shares,memberships,mail,codes,start:()=>new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',()=>resolve('http://127.0.0.1:'+server.address().port))})}
 }
 module.exports={createDemoServer}
 if(require.main===module){
