@@ -18,3 +18,6 @@ export * from './collaboration'
 export * from './profile'
 export * from './museum-source'
 export * from './curation'
+export * from './museum-table'
+
+export {uuid} from './identity'

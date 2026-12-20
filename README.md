@@ -1,6 +1,10 @@
-# Kano 1.5.0 — Idea Museum: Curated Spaces & Connections
+# Kano 1.6.0 — Idea Museum: Tables & Planning
 
-**Start here:** [MUSEUM-PHASE3-UPDATE.md](MUSEUM-PHASE3-UPDATE.md) is the cumulative update guide, including the required additive SQL migration and the corrected lockfile.
+**Start here:** [MUSEUM-PHASE4-UPDATE.md](MUSEUM-PHASE4-UPDATE.md) is the cumulative update guide. Run the additive 07 SQL migration before deploying.
+
+## Earlier: Kano 1.5.0 — Curated Spaces & Connections
+
+See [MUSEUM-PHASE3-UPDATE.md](MUSEUM-PHASE3-UPDATE.md) for Spaces, subspaces and item connections.
 
 ## Earlier: Kano 1.4.0 — Idea Museum Sources
 

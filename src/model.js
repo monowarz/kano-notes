@@ -96,13 +96,13 @@ const KanoModel = (() => {
  const addSpace=(s,n,id)=>{if(id==='inbox'||!liveSpaces(s).some(x=>x.id===id)||inSpace(s,n,id))return false;if((n.museumSpaceIds||[]).length>=32)return false;update(n,{museumSpaceIds:[...(n.museumSpaceIds||[]),id]});return true};
  const moveSpace=(s,n,id)=>{if(id!=='inbox'&&!liveSpaces(s).some(x=>x.id===id))return {};return {space:id,museumSpaceIds:(n.museumSpaceIds||[]).filter(x=>x!==id)}};
  const removeSpace=(s,n,id)=>{const remaining=memberships(s,n).filter(x=>x!==id),primary=n.space===id?remaining[0]||'inbox':n.space;return {space:primary,museumSpaceIds:remaining.filter(x=>x!==primary)}};
- const itemType=n=>!n?.daily&&['link','image','pdf'].includes(n?.museumSource?.type)?n.museumSource.type:n?.itemType==='card'&&!n.daily?'card':'document';
+ const itemType=n=>!n?.daily&&n?.museumTable?.version===1&&Array.isArray(n.museumTable.rows)&&Array.isArray(n.museumTable.fields)?'table':!n?.daily&&['link','image','pdf'].includes(n?.museumSource?.type)?n.museumSource.type:n?.itemType==='card'&&!n.daily?'card':'document';
  const title=n=>n.title.trim()||(itemType(n)==='card'?(String(n.document?.content?.[0]?.content?.map(t=>t.text||'').join('')||n.plain||n.body||'').trim().split(/\n/)[0].slice(0,72)||'Untitled card'):'Untitled note');
- const excerpt=n=>(typeof n.plain==='string'?n.plain:n.body).replace(/^#{1,6}\s+/gm,'').replace(/^\s*[-*>]\s*(\[[ xX]\]\s*)?/gm,'').replace(/[*_\x60#]/g,'').trim().replace(/\s+/g,' ')||'Start writing…';
+ const excerpt=n=>itemType(n)==='table'?n.museumTable.rows.length+' '+(n.museumTable.rows.length===1?'item':'items')+' · '+n.museumTable.fields.length+' properties':(typeof n.plain==='string'?n.plain:n.body).replace(/^#{1,6}\s+/gm,'').replace(/^\s*[-*>]\s*(\[[ xX]\]\s*)?/gm,'').replace(/[*_\x60#]/g,'').trim().replace(/\s+/g,' ')||'Start writing…';
  const words=n=>(typeof n.plain==='string'?n.plain:n.body).trim()?(typeof n.plain==='string'?n.plain:n.body).trim().split(/\s+/).filter(x=>!/^[-#>*]+$/.test(x)).length:0;
  function filtered(s,view,q=''){
   let notes=s.notes.filter(n=>!n.deleted&&(view==='trash'?n.trashed:view==='archive'?n.archived&&!n.trashed:active(n)&&(view==='all'||(view==='inbox'&&n.space==='inbox')||(view==='favorites'&&n.favorite)||(view==='today'&&n.daily===localDate())||view.startsWith('space:')&&inSpace(s,n,view.slice(6)))));
-  const search=q.trim().toLowerCase();if(search)notes=notes.filter(n=>[title(n),n.plain??n.body,n.body,n.tags.join(' '),n.museumSource?.url,n.museumSource?.filename,n.museumSource?.author,n.museumSource?.moments?.map(m=>m.text).join(' '),spaceById(s,n.space).name,memberships(s,n).map(id=>spaceLabel(s,id)).join(' ')].join(' ').toLowerCase().includes(search));
+  const search=q.trim().toLowerCase();if(search)notes=notes.filter(n=>[title(n),n.plain??n.body,n.body,n.tags.join(' '),n.museumSource?.url,n.museumSource?.filename,n.museumSource?.author,n.museumSource?.moments?.map(m=>m.text).join(' '),n.museumTable?JSON.stringify(n.museumTable):'',spaceById(s,n.space).name,memberships(s,n).map(id=>spaceLabel(s,id)).join(' ')].join(' ').toLowerCase().includes(search));
   return notes.sort((a,b)=>s.settings.sort==='title'?title(a).localeCompare(title(b)):s.settings.sort==='created'?Date.parse(b.created)-Date.parse(a.created):Date.parse(b.updated)-Date.parse(a.updated));
  }
  const search=(s,q)=>filtered(s,'all',q);
