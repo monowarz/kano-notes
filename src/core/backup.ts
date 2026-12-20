@@ -51,6 +51,7 @@ function validate(m:Manifest){
   need(obj(n)&&id(n.id)&&str(n.title)&&str(n.body,MANIFEST_LIMIT)&&str(n.created,60)&&Number.isFinite(Date.parse(n.created))&&str(n.updated,60)&&Number.isFinite(Date.parse(n.updated))&&arr(n.tags,10000)&&n.tags.every(t=>str(t,40)),'Invalid note')
   need(n.space==='inbox'||spaces.some(s=>s.id===n.space),'Unknown note space')
   need(typeof n.favorite==='boolean'&&typeof n.archived==='boolean'&&typeof n.trashed==='boolean'&&(n.daily===null||typeof n.daily==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(n.daily)),'Invalid note metadata')
+  need(n.itemType===undefined||n.itemType==='document'||n.itemType==='card'&&n.daily===null,'Invalid library item type')
   doc(n.document)
  }
  need(unique(w.notes),'Duplicate notes')

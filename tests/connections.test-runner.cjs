@@ -52,12 +52,12 @@ async function run(){
   await b('Return to reading').click();await page.reload();await saved();await waitTitle('A connected thought');check('cold offline reload preserves both link marks',await link().count()===2)
   // Target in archive is still navigable; Trash is not.
   await link().first().click();await waitTitle('Visual stories renamed');await more('Archive note');await saved()
-  await b('All notes').click();await open('A connected thought');check('archived link status is explicit',await link().first().getAttribute('data-link-status')==='archived')
+  await b('Library').click();await open('A connected thought');check('archived link status is explicit',await link().first().getAttribute('data-link-status')==='archived')
   await link().first().click();await waitTitle('Visual stories renamed');check('archived note opens read-only',!(await b('Edit note').isVisible()))
-  await b('Restore',true).click();await saved();await b('All notes').click();await open('Visual stories renamed');await more('Move to trash');await saved();await b('All notes').click();await open('A connected thought')
+  await b('Restore',true).click();await saved();await b('Library').click();await open('Visual stories renamed');await more('Move to trash');await saved();await b('Library').click();await open('A connected thought')
   check('trashed target is visually unavailable but link remains',await link().first().getAttribute('data-link-status')==='trashed'&&await link().first().getAttribute('aria-disabled')==='true')
   await link().first().click({force:true});check('trashed link never navigates to another note',await page.locator('#note-title').innerText()==='A connected thought')
-  await b('Trash').click();await open('Visual stories renamed');await b('Restore',true).click();await saved();await b('All notes').click();await open('A connected thought');check('restoring target revives existing link',await link().first().getAttribute('data-link-status')==='active')
+  await b('Trash').click();await open('Visual stories renamed');await b('Restore',true).click();await saved();await b('Library').click();await open('A connected thought');check('restoring target revives existing link',await link().first().getAttribute('data-link-status')==='active')
   // Package the library and import copies. Verify link targets resolve to the new copies.
   await b('Settings').click();await page.locator('[data-action=export-library]').click();await page.locator('#export-scope').selectOption('all')
   const promise=page.waitForEvent('download');await page.locator('[data-action=export-library-commit]').click();const d=await promise,bytes=fs.readFileSync(await d.path())

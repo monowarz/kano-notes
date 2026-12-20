@@ -11,7 +11,7 @@ export type SyncHooks={
  conflicts?:(count:number,metadataCount:number)=>void
 }
 const defaultHooks=(repo:Repository):SyncHooks=>({prepare:async()=>{},canApply:()=>true,apply:(w,a,s,r,e,replace)=>repo.applySync(w,a,s,r,e,replace)})
-const stateWith=(binding:string,rev:number):SyncState=>({id:'sync',binding,rev,head:0,base:[],pending:null,attached:true,paused:false})
+const stateWith=(binding:string,rev:number):SyncState=>({id:'sync',binding,rev,head:0,base:[],pending:null,attached:true,paused:false,museumTypesVersion:1})
 const contentOnly=(entries:SyncEntry[])=>entries.filter(e=>e.kind!=='asset').sort((a,b)=>a.key.localeCompare(b.key))
 const changedContent=(local:SyncEntry[],desired:SyncEntry[])=>!equal(contentOnly(local),contentOnly(desired))
 export class SyncEngine{
@@ -69,8 +69,12 @@ export class SyncEngine{
    if(state.paused)return 'paused'
    if(state.pending){await this.finishPending(state);continue}
    this.hooks.progress?.('Checking for changes…')
-   const remote=await this.pulled(state.base,state.head)
-   if(remote.head===state.head&&state.confirmedLocalRevision===current.revision){
+   // Older versions did not include itemType in their normalized baseline.
+   // Read complete remote history once, retaining the old baseline for a three-way merge.
+   const upgrade=state.museumTypesVersion!==1
+   const remote=upgrade?await this.pulled([],0):await this.pulled(state.base,state.head)
+   if(remote.head<state.head)throw Error('Cloud history moved backwards. Sync stopped to protect your notes.')
+   if(!upgrade&&remote.head===state.head&&state.confirmedLocalRevision===current.revision){
     await this.hooks.prepare();const latest=await this.repo.readSyncSnapshot()
     if(latest.revision!==current.revision||latest.state?.rev!==state.rev)continue
     if(!state.lastSyncedAt||Date.now()-state.lastSyncedAt>60_000)await this.repo.writeSyncState({...state,lastSyncedAt:Date.now()},state.rev,current.revision)
@@ -78,7 +82,7 @@ export class SyncEngine{
    }
    const local=await localEntries(current.snapshot,this.cache)
    const merged=await mergeEntries(state.base,local,remote.entries)
-   let next:SyncState={...state,head:remote.head,base:remote.entries,pending:null}
+   let next:SyncState={...state,head:remote.head,base:remote.entries,pending:null,museumTypesVersion:1}
    if(changedContent(local,merged.entries)){
     if(!this.hooks.canApply(false))throw new SyncDeferred()
     this.hooks.progress?.('Receiving changes…')
@@ -87,7 +91,7 @@ export class SyncEngine{
     next=await this.hooks.apply(workspaceFrom(merged.entries,current.snapshot.workspace),additions,next,current.revision,state.rev,false,false)
     this.hooks.conflicts?.(merged.conflicts,merged.metadataConflicts)
     current=await this.repo.readSyncSnapshot()
-   }else if(remote.head!==state.head){
+   }else if(upgrade||remote.head!==state.head){
     await this.hooks.prepare()
     next=await this.repo.writeSyncState(next,state.rev,current.revision)
    }

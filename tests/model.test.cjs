@@ -79,3 +79,12 @@ test('new tag drafts reject custom colors but preserve existing historical ones'
  M.commitTags(s,n,[{name:'Legacy',color:'#b87587'},{name:'New',color:'#ffffff'}],new Set(['legacy','new']))
  assert.equal(M.tagInfo(s,'Legacy').color,'#b87587')
 })
+
+test('legacy documents, explicit cards and daily notes classify without changing identity',()=>{
+ const w=M.defaults();assert(w.notes.every(n=>M.itemType(n)==='document'))
+ const n=M.create(w,'inbox',{itemType:'card',title:'',body:'A short thought\nSecond line'});const id=n.id
+ assert.equal(M.itemType(n),'card');assert.equal(M.title(n),'A short thought')
+ assert.equal(M.search(w,'short thought')[0].id,id)
+ M.update(n,{itemType:'document'});assert.equal(M.itemType(n),'document');assert.equal(n.id,id)
+ assert.equal(M.itemType(M.daily(w)),'document')
+})

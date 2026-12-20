@@ -856,3 +856,73 @@ input,textarea,[contenteditable=true],.reading-content{user-select:text;-webkit-
 .kano-block-action.danger{color:var(--danger,#c34b4b)}
 @media(max-width:760px){.editor-host[data-editing=true]{padding-left:23px;box-sizing:border-box}.kano-block-handle{left:-13px;width:34px;height:36px;min-height:36px;opacity:1}.kano-block-action{min-height:44px}.kano-block-menu{width:min(225px,100%)}.kano-block-marker{left:23px}}
 @media(prefers-reduced-motion:reduce){.kano-block-handle{transition:none}}
+
+/* Idea Museum — Phase 1. Native Kano palette, compact type filters and tactile cards. */
+.library-facets{display:flex;gap:5px;align-items:center;padding:0 13px 10px;flex-wrap:wrap;flex-shrink:0}
+.library-facets[hidden],.quick-capture[hidden]{display:none!important}
+.type-facet{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:100px;padding:6px 10px;font-size:11px;font-weight:650;line-height:1.35;min-height:31px;white-space:nowrap;transition:background .16s ease,border-color .16s ease,color .16s ease}
+.type-facet i{width:13px;height:13px}
+.type-facet[aria-pressed=true]{background:var(--accent);border-color:var(--accent-strong);color:var(--ink)}
+.type-facet:hover{background:var(--soft);color:var(--ink)}
+.quick-capture{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;margin-top:11px;min-height:37px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:12px;text-align:left;transition:background .16s ease,border-color .16s ease}
+.quick-capture:hover{border-color:var(--primary);background:var(--accent)}
+.quick-capture i{width:16px;height:16px;color:var(--primary)}
+.quick-capture i:last-child{margin-left:auto;color:var(--muted)}
+.quick-note{background:#eee6d4;border-color:#dfd3bc;min-height:120px}
+:root[data-theme=dark] .quick-note{background:#28271f;border-color:#423d2e}
+.note-card.quick-note:hover{border-color:var(--primary)}
+.note-card.quick-note.selected{background:var(--accent);border-color:var(--accent-strong)}
+.grid-mode .note-card.quick-note{background:#eee6d4;border-color:#dfd3bc;min-height:146px}
+:root[data-theme=dark] .grid-mode .note-card.quick-note{background:#28271f;border-color:#423d2e}
+.grid-mode .note-card.quick-note.selected{background:var(--accent);border-color:var(--accent-strong)}
+.item-kind{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:650;color:var(--muted);margin-bottom:7px;line-height:1.2}
+.item-kind i{width:12px;height:12px}
+.quick-note .preview{white-space:pre-line;overflow-wrap:anywhere;-webkit-line-clamp:3;color:var(--ink);font-size:13px}
+.grid-mode .quick-note:has(.note-title) .preview{-webkit-line-clamp:2;min-height:0}
+.grid-mode .quick-note:has(.note-title) .note-title{-webkit-line-clamp:1;margin-bottom:5px}
+.grid-mode .quick-note .note-meta{position:absolute;bottom:10px;left:10px;right:10px}
+.quick-note .preview{max-height:62px}
+.quick-document-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:30px;padding-top:18px;border-top:1px solid var(--line)}
+.quick-document-actions .secondary{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.quick-document-actions i{width:16px;height:16px}
+.quick-card-form textarea{display:block;resize:vertical;min-height:132px;max-height:40dvh;width:100%;box-sizing:border-box;outline:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;font:inherit;line-height:1.5;padding:13px;user-select:text;-webkit-user-select:text}
+.quick-card-form textarea:focus{border-color:var(--primary);box-shadow:0 0 0 2px var(--accent)}
+.quick-card-location{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.quick-card-location i{width:15px;height:15px}
+@media(max-width:760px){
+ .library-facets{padding:0 16px 9px;gap:6px}
+ .type-facet{min-height:40px;font-size:12px;padding:7px 12px}
+ .quick-capture{min-height:44px;font-size:13px}
+ .grid-mode .quick-note .preview{font-size:14px}
+ .quick-card-form textarea{max-height:32dvh;font-size:16px}
+}
+
+/* Expand the collection into a gallery without replacing Kano's familiar reading layout. */
+.gallery-toggle{display:none}
+.gallery-save-status{display:none}
+@media(min-width:901px){
+ .gallery-toggle{display:inline-grid;width:34px;min-width:34px;height:34px}
+ .app.library-expanded .collection{flex:1;width:auto;min-width:0;border-right:0}
+ .app.library-expanded .workspace,.app.library-expanded .inspector{display:none}
+ .app.library-expanded .collection-header{padding:30px clamp(22px,4vw,54px) 14px}
+ .app.library-expanded .collection-top{margin-bottom:12px}
+ .app.library-expanded .collection h1{font-size:34px;letter-spacing:-1.7px}
+ .app.library-expanded .quick-capture{width:max-content;padding-inline:13px;gap:10px}
+ .app.library-expanded .library-facets{padding:0 clamp(22px,4vw,54px) 16px;gap:8px}
+ .app.library-expanded .type-facet{font-size:13px;padding:8px 13px;min-height:36px}
+ .app.library-expanded .note-scroll{padding:0 clamp(22px,4vw,54px) 26px}
+ .app.library-expanded .note-scroll.grid-mode{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:13px}
+ .app.library-expanded .grid-mode .note-card{height:175px;padding:15px;contain-intrinsic-size:auto 175px}
+ .app.library-expanded .grid-mode .note-card .note-title{font-size:16px}
+ .app.library-expanded .grid-mode .note-card .preview{font-size:13px;-webkit-line-clamp:3}
+ .app.library-expanded .grid-mode .note-card.quick-note .preview{max-height:64px}
+ .app.library-expanded .grid-mode .note-card .note-meta{position:absolute;bottom:14px;left:15px;right:15px}
+ .app.library-expanded .grid-mode .note-date{margin-left:auto}
+ .app.library-expanded .grid-mode .list-label{padding-top:12px}
+ .app.library-expanded .collection-foot{padding:12px clamp(22px,4vw,54px)}
+ .app.library-expanded .collection-foot .status-dot{display:none}
+ .app.library-expanded .gallery-save-status{display:flex;align-items:center;gap:6px;margin-right:auto}
+ .app.library-expanded .gallery-save-status i{width:15px;height:15px}
+ .app.library-expanded .collection-empty{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:30px;min-height:60vh}
+ .app.library-expanded .collection-empty .empty-quotes{max-width:260px}
+}

@@ -1,3 +1,7 @@
+# Kano 1.3.0 — Idea Museum Phase 1
+
+See [MUSEUM-PHASE1-UPDATE.md](MUSEUM-PHASE1-UPDATE.md) for Library, Cards, the **required** additive Supabase migration, five-account acceptance, and installation on your existing repository.
+
 # Kano 1.1.1 — account-first update
 
 See [ACCOUNT-UPDATE.md](ACCOUNT-UPDATE.md) for installation, profile, local isolation, legacy notes and account acceptance steps. The original architecture below remains in place.

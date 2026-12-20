@@ -1,0 +1,698 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 verify
+> node tools/verify-release.cjs
+
+
+=== npm run check ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 check
+> tsc --noEmit
+
+
+=== npm run build ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 build
+> node build-core.cjs && node tools/build.cjs
+
+Built Kano test and demo modules
+Kano 1.3.0 production build 13f1a29871d90a4e 21 verified assets; public project not configured
+
+=== /opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node tools/check-artifact.cjs ===
+PASS release artifact: 13f1a29871d90a4e 21 canonical, hash-verified assets, external modules, SRI, recovery isolated
+
+=== npm test ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test
+> node --test tests/*.test.cjs
+
+✔ backup round trip includes metadata, images, trash, revision records (17.995393ms)
+✔ manifest checksum rejects altered bytes before any restore (9.092568ms)
+✔ corrupted asset checksum rejects backup (2.016566ms)
+✔ truncated backup rejected (0.922941ms)
+✔ wrong file rejected (0.442067ms)
+✔ missing asset reference fails before exporting (0.433785ms)
+✔ duplicate note ids rejected (0.361046ms)
+✔ invalid document structure rejected (0.331823ms)
+✔ unsafe keys in backup rejected (0.312054ms)
+✔ workspace swap saves old snapshot and swaps back on undo (42.604984ms)
+✔ replace fails atomically when recovery cannot be stored (6.956405ms)
+✔ stale tab cannot restore or clean newer workspace (9.19493ms)
+✔ unused media cleanup protects archived, trashed, revision and recently inserted images (11.398043ms)
+✔ deduplicated asset is protected by recent-use grace period (11.911366ms)
+✔ backup restores exact private note IDs and link marks including historical versions (5.217811ms)
+✔ museum backup keeps card type and rejects unknown types (2.503489ms)
+✔ disjoint paragraph edits preserve both versions (3.029991ms)
+✔ title and body merge independently (0.265384ms)
+✔ same paragraph or competing titles require explicit review (0.885636ms)
+✔ identical edits and sole structural edits merge without duplication (0.244864ms)
+✔ concurrent structural changes and block moves choose review (0.362719ms)
+✔ formatting is not lost when independent block edits merge (0.601033ms)
+✔ projection excludes private fields; invalid response rejected (9.498872ms)
+✔ draft recovery keeps base and unpublished content and validates schema (0.730836ms)
+✔ links and backlinks derive from stable IDs, independent of title or space (2.313147ms)
+✔ related notes prioritize shared tags, exclude explicit edges, archived/trash and false matches (1.680096ms)
+✔ valid private links pass sync validation, unsafe attributes and public share rejected (20.392175ms)
+✔ Markdown ZIP preserves connections between newly imported copies and no original ID is reused (20.046812ms)
+✔ sync merge keeps a note link while target title changes independently (1.95919ms)
+✔ seed headings render semantic HTML, without syntax (1.557394ms)
+✔ checklist semantics preserve state (0.265444ms)
+✔ Markdown input never injects executable HTML (0.258654ms)
+✔ quote, ordered list and code render as distinct block types (0.133208ms)
+✔ empty note starts with editable blank paragraph (0.106789ms)
+✔ nonempty list item continues; blank, whitespace and browser placeholders exit (0.143964ms)
+✔ numbered list imported with non-default start retains starting number (0.133247ms)
+✔ seed data valid and no mutable state shared (3.225011ms)
+✔ only live notes appear in All notes (0.528765ms)
+✔ inbox, creative and favorite filters (0.222832ms)
+✔ search covers content, tags, titles and spaces (0.51777ms)
+✔ capture creates in selected space and unique ID (1.172983ms)
+✔ daily note creation is idempotent within date (20.428629ms)
+✔ update retains identity and updates content (0.323831ms)
+✔ archive hides note without deleting it (0.338413ms)
+✔ trash hides archived note and restores it (0.303952ms)
+✔ sorting by title (2.257004ms)
+✔ headings map to source line IDs and excerpts are clean (0.501055ms)
+✔ draft and word count (0.229561ms)
+✔ JSON storage round trip and validation (0.375418ms)
+✔ saved tag names are unique case-insensitively and color follows tag (0.212065ms)
+✔ legacy workspace retains notes and gains tag library and preference defaults (0.365203ms)
+✔ tag names are safe keys and no duplicate case variants (1.517023ms)
+✔ new daily page registers reusable Daily tag (0.512692ms)
+✔ accent palette remains legal, contrast-aware in both modes (7.629874ms)
+✔ invalid custom accent falls back to default (0.223452ms)
+✔ tag commit creates preset colored tags, selects existing tags, and survives serialization (0.771626ms)
+✔ tag draft cancel has no side effect; commit color follows existing tag across notes (0.298323ms)
+✔ tag commit can clear all tags without losing library (0.238124ms)
+✔ content history groups a burst, undoes and redoes (0.199006ms)
+✔ content history separates commands and new typing after pause (0.105476ms)
+✔ new edit after undo invalidates redo; no-op and unrelated tags not in snapshot (0.121831ms)
+✔ history is capped to 80 undo entries (0.229792ms)
+✔ visible tag choices derive from live references and retain archive/trash metadata safely (0.534224ms)
+✔ new tag drafts reject custom colors but preserve existing historical ones (0.236631ms)
+✔ legacy documents, explicit cards and daily notes classify without changing identity (0.594563ms)
+✔ valid date is calendar-correct; future and impossible dates rejected (1.178912ms)
+✔ profile metadata is bounded and unknown avatar/photo values discarded (0.855801ms)
+✔ profile validation requires a name and valid birth date (0.44434ms)
+✔ avatar photo metadata only permits bounded JPEG content hashes (0.26923ms)
+✔ No provider settings keeps app local/manual (0.957582ms)
+✔ Public project address and publishable key are normalized (0.750555ms)
+✔ Missing half of cloud configuration fails the build (0.993496ms)
+✔ Non-Supabase, credential-bearing, path and insecure URLs are rejected (0.347806ms)
+✔ Admin and secret keys never enter a production bundle (0.513663ms)
+✔ Legacy anon key is accepted by role, not arbitrary JWTs (0.460054ms)
+✔ IndexedDB stores workspace metadata and structured note in separate tables (30.028299ms)
+✔ database load preserves tag and appearance metadata (5.881208ms)
+✔ concurrent repository commit detects stale workspace and preserves newer data (15.480073ms)
+✔ partial snapshot cannot delete existing records (4.406716ms)
+✔ revision checkpoints are bounded and preserve previous document (30.965602ms)
+✔ rapid edits coalesce checkpoints; forced restore saves previous state (7.453614ms)
+✔ save queue advertises pending then saved after durable commit and keeps latest snapshot (4.907111ms)
+✔ failed save preserves pending snapshot for retry (6.103808ms)
+✔ asset blobs are separate, deduplicated, and accounted for (6.470222ms)
+✔ signature detection rejects SVG and spoofed extensions (0.573352ms)
+✔ PNG animation detected by chunk header not text (0.158606ms)
+✔ structured projection retains headings, lists, checklist state and media placeholder (0.511149ms)
+✔ atomic import appends notes and deduplicates matching assets without touching old notes (4.880661ms)
+✔ atomic import aborts unreferenced asset failure and leaves both tables unchanged (3.111282ms)
+✔ atomic import rejects stale workspace revisions (5.768199ms)
+✔ live workspace save queue snapshots latest value at flush, without mutating committed state (2.819048ms)
+✔ continuous input does not starve local persistence beyond maximum wait (1452.402821ms)
+✔ capability generator produces distinct 256-bit hex tokens and stable sha256 (3.478227ms)
+✔ link roundtrip preserves public config and secret exclusively in fragment (1.396295ms)
+✔ link parser rejects unsupported backend and secret key (0.280747ms)
+✔ demo link restricted to exact same loopback origin and secure hosted URL (0.28882ms)
+✔ shared document preserves formatting and bounds title and body (7.444089ms)
+✔ shared document blocks attachment nodes and unrecognized attrs (0.340125ms)
+✔ unavailable response has no note and valid response only includes scoped content (0.333375ms)
+✔ new records, independent fields and deterministic conflict copies merge without dropping content (21.136541ms)
+✔ disjoint notes and archive/trash changes survive three-way merge (2.011088ms)
+✔ cloud rejects invalid note references and unsafe keys (1.019084ms)
+✔ cloud config only permits publishable/anon keys and exact secure host (0.84795ms)
+✔ durable outbox and operation receipt handle lost acknowledgment without duplicate upload (50.897574ms)
+✔ offline edit and reconnection sync, independent changes and conflict copies persist on both devices (61.848693ms)
+✔ cloud replacement preserves prior local workspace recovery point and device settings (16.630106ms)
+✔ attach refuses cloud head changed after review (9.346836ms)
+✔ sync pause is durable and different account cannot use old baseline (8.209806ms)
+✔ media sync transfers blob bytes with verified digest and rejects corrupt remote blob (16.172165ms)
+✔ permanent deletion wins against concurrent offline edits, clears history, and does not resurrect on sync (25.179868ms)
+✔ space deletion is irreversible and concurrent moves into deleted space resolve to Inbox (2.463921ms)
+✔ two devices independently deleting the same note converge to the cloud marker (1.909777ms)
+✔ stale pending write from older client is rejected then recovered using cloud tombstones (22.477693ms)
+✔ museum cards have stable identity, validate type, and merge conversion independently of content (2.047933ms)
+✔ upgrading old baseline fetches existing card types without losing offline edits (10.789128ms)
+✔ ZIP is round-trip checked, detects corruption and rejects traversal or duplicate paths (2.708694ms)
+✔ independent DEFLATE archive and safe relative media resolution (11.001603ms)
+✔ Markdown keeps structured marks, headings, task status, nested list and code (10.859693ms)
+✔ plain text stays literal; remote media and tables produce explicit warnings (0.523628ms)
+✔ portable package contains document text and tag metadata, not credentials (10.776049ms)
+✔ Word exporter writes real OOXML main part, style and numbered list definitions (7.607231ms)
+✔ portable museum cards round-trip in Markdown and retain type manifest in Word packages (2.361368ms)
+✔ titleless card portable package preserves missing title (0.762353ms)
+ℹ tests 123
+ℹ suites 0
+ℹ pass 123
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1752.836781
+
+=== npm run test:standalone ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:standalone
+> node tests/standalone.test-runner.cjs
+
+PASS standalone file:// loads, saves, identifies preview mode and downloads valid .kano while entirely offline
+
+=== npm run test:browser ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:browser
+> node tests/browser.test-runner.cjs
+
+PASS welcome philosophy present
+PASS tour formatting interactive
+PASS tour Inbox-to-Space interactive
+PASS existing notes open read-only
+PASS legacy task lists migrate to structured task items
+PASS read-mode checklist can be checked
+PASS read-mode checklist can be unchecked repeatedly
+PASS heading Enter returns to paragraph
+PASS inline mark reset after Enter
+PASS bullet item continues
+PASS empty bullet exits list
+PASS numbered list continues
+PASS empty number exits list
+PASS checklist continues
+PASS empty checklist exits
+PASS quote Enter exits quote
+PASS code Enter exits code
+PASS editor undo preserves previous paragraph
+PASS editor redo restores text
+PASS keyboard undo
+PASS keyboard redo
+PASS undo history survives read/edit toggle
+PASS tags commit and colors
+PASS PNG inserted as local structured media
+PASS image resize preserves transparency and blob URL
+PASS GIF attachment available
+PASS GIF play control
+PASS GIF pause control
+PASS stored image download real file
+PASS remove image
+PASS undo restores removed GIF
+PASS spoofed media rejected
+PASS reload preserves document, tags and assets
+PASS media stored separately as IndexedDB blobs
+PASS Markdown export includes visible formatting and explicit media placeholders
+PASS local checkpoint recovery visible
+PASS Info opens structured heading outline
+PASS collapsed brand remains
+PASS dark theme retained
+PASS local storage shows actual image count
+PASS plain text import works
+PASS Markdown import retains structured heading and task
+PASS restore local checkpoint actually restores previous document
+PASS archive undo restores selected note
+PASS no uncaught desktop errors
+PASS multi-tab conflict never reports saved
+PASS Phase 1 workspace migration preserves formatted title and tasks
+PASS mobile library branding
+PASS mobile reader without branding
+PASS mobile bottom formatting dock
+PASS mobile viewport no horizontal page overflow
+PASS mobile title accepts durable edits
+PASS mobile Info control works
+PASS mobile preview width buttons resize actual app
+BROWSER CHECKS PASSED: 54
+
+=== npm run test:pwa ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:pwa
+> node tests/pwa.test-runner.cjs
+
+PASS existing Phase 2 note migrated at the same origin
+PASS manifest has relative scope and standalone icons
+PASS service worker controls nested hosted path
+PASS install settings reflect verified offline cache
+PASS explicit cache repair restores missing offline asset
+PASS cold offline navigation loads real note and both media assets
+PASS offline tag color persists
+PASS cold offline startup makes no requests to server
+PASS offline edit durable after reload
+PASS complete backup downloads while offline
+PASS corrupt backup rejected before replacement
+PASS restore requires explicit confirmation
+PASS restored workspace includes note, original media and tag
+PASS undo last restore returns replaced state
+PASS cleanup does not remove referenced images
+PASS new release waits without replacing active app
+PASS explicit update preserves notes and media
+PASS integrity-mismatched deployment never becomes ready to apply
+PASS old active release remains available after failed update
+PASS no uncaught page errors
+PASS mobile-width separate context restores portable backup and both images
+PASS mobile restore layout fits viewport
+PWA CHECKS PASSED: 22
+
+=== npm run test:hosting ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:hosting
+> node tests/hosting.test-runner.cjs
+
+PASS legacy Cloudflare-style redirect reproduces ERR_FAILED
+PASS independent recovery page unregisters only Kano shell
+PASS legacy workspace retained after modular architecture upgrade
+PASS all expected external app assets cached
+PASS normal root navigation succeeds after worker activation
+PASS cold offline startup loads external JavaScript, CSS and data
+PASS explicit index.html offline navigation succeeds
+PASS 390px fresh install, online reload and cold offline reload
+PASS 1440px fresh install, online reload and cold offline reload
+HOSTING CHECKS PASSED: 9
+
+=== npm run test:account ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:account
+> node tests/account-gateway.test-runner.cjs
+
+PASS new device starts at branded sign-in, without exposed workspace or server keys
+PASS registration creates empty workspace, profile and automatic sync
+PASS name, date and chosen avatar round-trip
+PASS photo is compressed and saved privately with profile
+PASS same login retrieves existing note on second independent device
+PASS second device downloads edited profile and avatar photo
+PASS signed-in account opens its saved workspace offline
+PASS sign-out also locks another open tab on the same device
+PASS sign-out returns to gate and conceals private notes
+PASS second account cannot see or upload previous account note
+PASS original account retains its own local notes and cloud library
+PASS independent device stays signed in to its own account
+PASS previously connected legacy account retains signed-in workspace and notes
+PASS unbound legacy notes have explicit backup before account migration
+PASS unbound old workspace is not automatically uploaded into new account
+PASS no page errors during account flow
+ACCOUNT CHECKS PASSED: 16
+
+=== npm run test:refinement ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:refinement
+> node tests/refinement.test-runner.cjs
+
+PASS fresh mobile workspace default grid and desert empty state
+PASS same mobile empty state in List mode
+PASS floating capture overlaps bottom bar and is circular
+PASS left-edge swipe opens drawer without editing
+PASS logo opens menu and shortcuts hidden
+PASS long press selects a note without browser text selection
+PASS tap another note in multi-select
+PASS bulk trash empties collection
+PASS trash lists both notes
+PASS bulk restore clears Trash
+PASS keyboard-sized viewport keeps title and bottom formatting toolbar inside visible viewport
+paragraph geometry [{"text":"First paragraph","top":199.390625,"height":24.3125,"margin":"0px 0px 7.68px","html":"<p>First paragraph</p>"},{"text":"Second paragraph","top":231.375,"height":24.3125,"margin":"0px","html":"<p>Second paragraph</p>"}]
+PASS normal paragraphs are compact and selectable
+PASS tag filter limits results
+PASS tag filter works inside Trash
+PASS permanent deletion removes only selected filtered note
+PASS safe default space deletion retains notes
+PASS space note still exists in All notes
+PASS space note moved to Inbox
+PASS explicit Yes sends space notes to Trash
+PASS profile date remains inside card
+PASS profile picture decodes after reload
+PASS profile picture cached and decodes offline
+PASS no page errors
+
+=== npm run test:museum-foundation ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:museum-foundation
+> node tests/museum-foundation.test-runner.cjs
+
+PASS read-only note does not expose block handle
+PASS three top-level blocks and visible handle
+PASS move preserves bold mark
+PASS move undo restores block order
+PASS move redo restores block order
+PASS duplicate creates independent block
+PASS delete acts on exactly one repeated paragraph
+PASS desktop drag moves whole block without selecting text
+PASS copy includes Markdown formatting
+PASS read mode hides editing controls
+PASS read reload keeps reordered structured content
+PASS new tag uses chosen fixed palette
+PASS no free-form color input in tags dialog
+PASS existing tag can be recolored with a preset
+PASS unused tag disappears immediately without sync deletion
+PASS unselected draft never persists
+PASS mobile-sized menu fits screen
+PASS mobile-sized move up works
+PASS emulated touch long-hold opens the block menu
+PASS touch move preserves two paragraphs
+PASS account 1 starts with an empty isolated library
+PASS account 2 starts with an empty isolated library
+PASS account 3 starts with an empty isolated library
+PASS account 4 starts with an empty isolated library
+PASS account 5 starts with an empty isolated library
+PASS account 1 logs in on fresh device with only its own note
+PASS account 2 logs in on fresh device with only its own note
+PASS account 3 logs in on fresh device with only its own note
+PASS account 4 logs in on fresh device with only its own note
+PASS account 5 logs in on fresh device with only its own note
+PASS no browser page errors
+
+=== npm run test:museum-library ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:museum-library
+> node tests/museum-library.test-runner.cjs
+
+PASS all existing notes appear as documents
+PASS quick capture creates a title-optional card
+PASS quick capture does not interpret Markdown syntax
+PASS quick edit preserves identity
+PASS Cards facet isolates card
+PASS Documents facet isolates existing notes
+PASS tag filter combines with item type
+PASS global search finds card by its body
+PASS reload persists card type and body
+PASS rich card quick edit safely opens full editor
+PASS expanded gallery keeps all item types and hides the reader
+PASS opening gallery item returns to reading layout
+PASS convert preserves identity, formatting and tags
+PASS mobile cards accessible with no document overflow
+PASS account 1 starts empty
+PASS account 2 starts empty
+PASS account 3 starts empty
+PASS account 4 starts empty
+PASS account 5 starts empty
+PASS account 1 sees only its own card and document on another device
+PASS account 1 sync preserves card classification
+PASS account 2 sees only its own card and document on another device
+PASS account 2 sync preserves card classification
+PASS account 3 sees only its own card and document on another device
+PASS account 3 sync preserves card classification
+PASS account 4 sees only its own card and document on another device
+PASS account 4 sync preserves card classification
+PASS account 5 sees only its own card and document on another device
+PASS account 5 sync preserves card classification
+PASS older client payload omitting type keeps card marker on sync server
+PASS no browser runtime errors
+
+=== npm run test:transfer ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:transfer
+> node tests/transfer.test-runner.cjs
+
+PASS real compressed Word file produces review with title and table warning
+PASS review has not mutated notes before confirmation
+PASS Word headings and styled text imported offline
+PASS Word list styles and table text imported
+PASS embedded Word image is a local asset
+PASS Word export downloads offline
+PASS export includes media and numbering XML
+PASS exported Word document reimports as new copy
+PASS identical Word media deduplicates
+PASS Markdown ZIP retains original stored PNG bytes
+PASS Markdown ZIP uses relative local image reference
+PASS cancel package review leaves library unchanged
+PASS independent ZIP imports both notes in one operation
+PASS relative ZIP image and checked task render
+PASS corrupt file in batch rejects entire batch
+PASS unsafe ZIP pathname rejected without creating notes
+PASS simple Markdown creates its tag
+PASS bulk Markdown export includes all notes in selected scope and tag metadata
+PASS bulk Word export generates one Word file per selected note
+PASS offline reload retains imported notes
+PASS no uncaught transfer runtime errors
+PASS mobile import review is inside viewport
+PASS mobile Word and ZIP actions accessible
+TRANSFER CHECKS PASSED: 23
+
+=== npm run test:connections ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:connections
+> node tests/connections.test-runner.cjs
+
+PASS link picker preserves selected words
+PASS selected words become a rich inline link, no markup syntax
+PASS link insertion is a single undo step
+PASS redo restores stable link
+PASS reader has accessible inline link
+PASS reader opens the linked note while offline
+PASS backlink appears in details automatically
+PASS backlink and explainable related suggestion are shown separately
+PASS connection map shows actual incoming edge and current note
+PASS renaming and moving target retains link and custom text
+PASS keyboard Enter navigates link
+PASS existing link opens edit/remove controls
+PASS removing a link preserves text
+PASS unlink undo restores connection
+PASS caret link inserts target title; non-linked text remains normal
+PASS typing after link does not extend link mark
+PASS cold offline reload preserves both link marks
+PASS archived link status is explicit
+PASS archived note opens read-only
+PASS trashed target is visually unavailable but link remains
+PASS trashed link never navigates to another note
+PASS restoring target revives existing link
+PASS bulk export writes portable relative note links
+PASS link-containing ZIP review is present before import
+PASS bulk import makes new IDs and preserves both isolated connection sets
+PASS no uncaught desktop errors
+PASS mobile link picker fits width and height
+PASS mobile link opens target with return affordance
+PASS mobile map fits viewport and shows backlink
+CONNECTION CHECKS PASSED: 29
+
+=== npm run test:sync ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:sync
+> node tests/sync.test-runner.cjs
+
+PASS account UI optional; no remote activity without consent
+PASS authenticated review does not upload notes or assets
+PASS first account acknowledges workspace and media
+PASS separate mobile workspace downloads note, color tag and GIF poster
+PASS mobile workspace width fits viewport
+PASS offline editing is durable and never claims synced
+PASS cold offline reload keeps account and local edit
+PASS reconnect merges independent favorite and title
+PASS mobile receives offline title
+PASS concurrent edit generates one visible conflict copy
+PASS both devices receive conflict copy
+ack diagnostic {"fault":false,"replayed":1,"applied":1,"visible":1}
+PASS lost HTTP acknowledgment retried without duplicate records
+PASS paused workspace makes no outgoing changes
+PASS resume acknowledges saved paused edits
+PASS imported batch and embedded image sync to a second device
+PASS private link navigates between imported copies on second device
+PASS sign-out retains local workspace and clears authenticated status
+PASS new account has empty cloud and waits for user consent
+PASS different authenticated account cannot see prior account notes
+PASS different account cannot download another account media
+PASS anonymous requests cannot pull private workspace
+PASS session refresh rotates persisted token and keeps identity
+PASS actual Phase 3 database upgrades in place with note and GIF intact
+PASS no uncaught page errors
+SYNC CHECKS PASSED: 24
+
+=== npm run test:share ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:share
+> node tests/share.test-runner.cjs
+
+PASS local-only note has no create-link action
+PASS link has a 256-bit capability in fragment only
+PASS anonymous mobile guest sees only shared writing
+PASS guest starts without opening personal IndexedDB
+PASS mobile guest layout has no horizontal overflow
+PASS read-only link has no editing control
+PASS guest dark mode works
+PASS read mode ignores typing
+PASS read RPC returns only content, version, permission, expiry
+PASS read capability cannot write via direct RPC
+PASS other account cannot inspect owner share status
+PASS other account list excludes owner links
+PASS other account cannot revoke owner link
+PASS incorrect random token reveals nothing
+PASS rotation revokes preceding read link
+PASS revoked guest page clears displayed content
+PASS guest editing shows explicit save and draft status
+PASS disconnected guest save preserves draft and never claims success
+PASS edit link updates original note
+PASS shared rich-text formatting survives save
+PASS concurrent draft remains and no overwrite
+PASS conflicting draft can export Markdown
+PASS owner receives guest title and body via existing sync
+PASS direct guest image insertion rejected
+PASS direct guest unknown node rejected
+PASS direct guest malformed nesting rejected
+PASS lost guest save acknowledgment is idempotent
+PASS guest edit preserves private note metadata
+PASS guest capability cannot call private workspace pull
+PASS owner can manage active share from account settings
+PASS owner revocation stops reads and writes
+PASS expired capability is rejected
+PASS synced archive permanently revokes capability
+PASS text note shares before a private link is added
+PASS synced private link revokes previously public capability
+PASS private linked note cannot create public share
+PASS image note cannot create a share capability
+PASS leaving guest view restores separate personal workspace
+PASS guest requests and navigation cause no uncaught errors
+SHARE CHECKS PASSED: 39
+
+=== npm run test:collaboration ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:collaboration
+> node tests/collaboration.test-runner.cjs
+
+PASS account can join collaborations without uploading private workspace
+PASS uninvited authenticated account cannot read or write note
+PASS anonymous caller cannot invoke collaboration RPC
+PASS invitation uses normalized email and read-only default
+PASS pending invite does not grant note content
+PASS outsider cannot see invitations or accept guessed membership ID
+PASS outsider cannot change or delete membership
+PASS invite displays sender identity before acceptance
+PASS accepted reader sees only formatted note; no edit button
+PASS reader cannot write via direct RPC
+PASS unchanged revision returns tiny permission-checked response
+PASS collaboration exposes title/document/version/role only
+PASS private account pull is still isolated
+PASS owner role change takes effect in foreground session
+PASS shared mobile editor fits phone width
+PASS offline draft is retained on device
+PASS independent paragraphs converge on both authenticated sessions
+PASS overlap opens review with both drafts after reload
+PASS explicit use-latest resolves conflict, clears recovery draft
+PASS explicit publish-draft decision converges through CAS
+PASS stale collaborator update cannot overwrite latest version
+PASS direct editor RPC rejects media-bearing payload
+PASS lost collaborative acknowledgment does not duplicate writes
+PASS role downgrade preserves draft and disables publishing
+PASS revoked user cannot read and retains only their durable unpublished draft
+PASS revoked user can export own local draft
+PASS owner personal workspace receives collaborative edits on return to reading
+PASS reinvitation establishes a fresh membership
+PASS archive invalidates all memberships
+PASS restoring note does not silently restore collaboration
+PASS no browser runtime errors across both profiles
+COLLABORATION CHECKS PASSED: 31
+
+=== npm run test:release ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:release
+> node tests/release.test-runner.cjs
+
+PASS Appearance at 320px: all controls fit, no overlapping bounds
+PASS Dark appearance at 320px: controls fit
+PASS reduced motion disables modal motion
+PASS closed phone drawer is excluded from keyboard navigation
+PASS Appearance at 360px: all controls fit, no overlapping bounds
+PASS Dark appearance at 360px: controls fit
+PASS Appearance at 390px: all controls fit, no overlapping bounds
+PASS Dark appearance at 390px: controls fit
+PASS backup row accessible on short mobile viewport
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByText(/Kano 1.2/) to be visible[22m
+
+    at /workspace/scratch/5e3bef75acd0/kano-museum-phase1/tests/release.test-runner.cjs:31:143 {
+  log: [ '  - waiting for getByText(/Kano 1.2/) to be visible' ],
+  name: 'TimeoutError'
+}
+
+
+=== Additional final offline and five-account Library regression ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:museum-library
+> node tests/museum-library.test-runner.cjs
+
+PASS all existing notes appear as documents
+PASS quick capture creates a title-optional card
+PASS quick capture does not interpret Markdown syntax
+PASS quick edit preserves identity
+PASS Cards facet isolates card
+PASS Documents facet isolates existing notes
+PASS tag filter combines with item type
+PASS global search finds card by its body
+PASS reload persists card type and body
+PASS rich card quick edit safely opens full editor
+PASS expanded gallery keeps all item types and hides the reader
+PASS opening gallery item returns to reading layout
+PASS convert preserves identity, formatting and tags
+PASS mobile cards accessible with no document overflow
+PASS account 1 starts empty
+PASS account can create a card offline and save it locally
+PASS account 2 starts empty
+PASS account 3 starts empty
+PASS account 4 starts empty
+PASS account 5 starts empty
+PASS account 1 sees only its own card and document on another device
+PASS account 1 sync preserves card classification
+PASS account 2 sees only its own card and document on another device
+PASS account 2 sync preserves card classification
+PASS account 3 sees only its own card and document on another device
+PASS account 3 sync preserves card classification
+PASS account 4 sees only its own card and document on another device
+PASS account 4 sync preserves card classification
+PASS account 5 sees only its own card and document on another device
+PASS account 5 sync preserves card classification
+PASS older client payload omitting type keeps card marker on sync server
+PASS no browser runtime errors
+
+
+=== Corrected release test (version derived from package.json) ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.3.0 test:release
+> node tests/release.test-runner.cjs
+
+PASS Appearance at 320px: all controls fit, no overlapping bounds
+PASS Dark appearance at 320px: controls fit
+PASS reduced motion disables modal motion
+PASS closed phone drawer is excluded from keyboard navigation
+PASS Appearance at 360px: all controls fit, no overlapping bounds
+PASS Dark appearance at 360px: controls fit
+PASS Appearance at 390px: all controls fit, no overlapping bounds
+PASS Dark appearance at 390px: controls fit
+PASS backup row accessible on short mobile viewport
+PASS install experience identifies current release and offline state
+PASS Appearance at 430px: all controls fit, no overlapping bounds
+PASS Dark appearance at 430px: controls fit
+PASS Appearance at 768px: all controls fit, no overlapping bounds
+PASS Dark appearance at 768px: controls fit
+PASS Appearance at 1024px: all controls fit, no overlapping bounds
+PASS Dark appearance at 1024px: controls fit
+PASS Appearance at 1440px: all controls fit, no overlapping bounds
+PASS Dark appearance at 1440px: controls fit
+PASS appearance rerender preserves selected control focus
+PASS CSP blocks unapproved executable script while Kano still runs
+PASS 1,500+ note collection initially renders at most 81 cards
+PASS explicit pagination reaches next batch
+PASS large search shows true count, caps initial rendered results at 60
+PASS search pagination reaches next batch
+PASS search finds a note outside loaded initial batches
+PASS untrusted title is rendered as literal text
+PASS large library edit survives reload
+PASS all release profiles ran without uncaught runtime errors
+RELEASE CHECKS PASSED: 28

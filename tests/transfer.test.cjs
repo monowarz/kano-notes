@@ -49,3 +49,19 @@ test('Word exporter writes real OOXML main part, style and numbered list definit
  const z=await ZipReader.open(w.blob);assert.match(await z.text('[Content_Types].xml'),/wordprocessingml.document.main\+xml/)
  assert.match(await z.text('word/document.xml'),/<w:b\/>/);assert.match(await z.text('word/numbering.xml'),/w:start w:val="2"/)
 })
+
+test('portable museum cards round-trip in Markdown and retain type manifest in Word packages',async()=>{
+ const n={id:'card-one',itemType:'card',title:'A thought',body:'Literal **words**',tags:[],space:'inbox',document:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Literal **words**'}]}]}}
+ const workspace={notes:[n],spaces:[],tagLibrary:[]}
+ for(const format of ['markdown','word']){
+  const {blob}=await exportNotePackage([n],[],workspace,format)
+  const zip=await ZipReader.open(blob);assert.equal(JSON.parse(await zip.text('kano-manifest.json')).notes[0].itemType,'card')
+  if(format==='markdown'){const imported=await importNoteFiles([new File([blob],'museum.zip')]);assert.equal(imported.notes[0].itemType,'card');assert.equal(imported.notes[0].title,n.title)}
+ }
+})
+
+test('titleless card portable package preserves missing title',async()=>{
+ const n={id:'titleless',itemType:'card',title:'',tags:[],space:'inbox',document:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Just a thought'}]}]}}
+ const {blob}=await exportNotePackage([n],[],{notes:[n],spaces:[],tagLibrary:[]},'markdown')
+ const out=await importNoteFiles([new File([blob],'untitled.zip')]);assert.equal(out.notes[0].title,'');assert.equal(out.notes[0].itemType,'card')
+})

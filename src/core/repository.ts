@@ -3,7 +3,8 @@ import Dexie, { type Table } from 'dexie'
 import type {SyncState,AuthRecord} from './sync-types'
 import type { JSONContent } from '@tiptap/core'
 
-export type NoteRecord = { id:string; title:string; body:string; document?:JSONContent; updated:string; created:string; tags:string[]; [key:string]:unknown }
+export type ItemType = 'document'|'card'
+export type NoteRecord = { itemType?:ItemType; id:string; title:string; body:string; document?:JSONContent; updated:string; created:string; tags:string[]; [key:string]:unknown }
 export type Workspace = {version:number; notes:NoteRecord[]; settings:Record<string,unknown>; spaces:unknown[]; tagLibrary:unknown[]; lastId?:string; [key:string]:unknown}
 type Metadata = Omit<Workspace,'notes'> & {id:'workspace'; revision:number}
 export type Asset = {id:string; hash:string; name:string; mime:string; width:number;height:number; size:number; blob:Blob; poster?:Blob; createdAt:number;lastUsedAt?:number}

@@ -28,8 +28,8 @@ const checks=[];function check(label,ok){assert(ok,label);checks.push(label);con
     await b('Light').click();await b('Backup & recovery').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(__dirname,'../docs/release-appearance-mobile-workspace.png')})
     await b('Backup & recovery').click();await page.getByRole('dialog',{name:'Backup & recovery'}).waitFor();check('backup row accessible on short mobile viewport',await b('Create a backup',false).isVisible())
     await b('Close dialog').click();await b('Menu').click();await b('Settings').click()
-    await b('Install & offline').click();await page.getByRole('dialog',{name:'Install & offline'}).waitFor();await page.getByText(/Kano 1.2/).waitFor()
-    check('install experience identifies current release and offline state',await page.getByText(/Kano 1.2/).isVisible())
+    await b('Install & offline').click();await page.getByRole('dialog',{name:'Install & offline'}).waitFor();await page.getByRole('dialog',{name:'Install & offline'}).getByText('Kano '+require('../package.json').version,{exact:false}).waitFor()
+    check('install experience identifies current release and offline state',await page.getByRole('dialog',{name:'Install & offline'}).getByText('Kano '+require('../package.json').version,{exact:false}).isVisible())
    }
    if(width===1440){await b('Light').click();await page.screenshot({path:path.join(__dirname,'../docs/release-appearance-desktop.png')});await b('Serif',false).click();check('appearance rerender preserves selected control focus',await page.evaluate(()=>document.activeElement?.dataset.value)==='serif')}
    if(width===320){check('reduced motion disables modal motion',await page.locator('#modal').evaluate(el=>parseFloat(getComputedStyle(el).animationDuration)<.01));await b('Close dialog').click();check('closed phone drawer is excluded from keyboard navigation',await page.locator('#sidebar').evaluate(el=>el.inert))}
@@ -50,7 +50,7 @@ const checks=[];function check(label,ok){assert(ok,label);checks.push(label);con
    for(let i=0;i<1500;i++){const title='Scale fixture '+String(i).padStart(4,'0'),text='Large library performance '+String(i).padStart(4,'0');s.notes.push({...template,id:'scale-'+i,title,body:text,plain:text,document:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text}]}]},created:now,updated:now,space:'inbox',tags:[],favorite:false,archived:false,trashed:false,daily:null})}
    s.settings.sort='title';await repo.commit(s);repo.close()
   })
-  await page.reload();await page.locator('#note-count').getByText(/150[0-9] notes/).waitFor()
+  await page.reload();await page.locator('#note-count').getByText(/150[0-9] items/).waitFor()
   check('1,500+ note collection initially renders at most 81 cards',await page.locator('.note-card').count()<=81)
   await b('Show more notes',false).click();check('explicit pagination reaches next batch',await page.locator('.note-card').count()>=160&&await page.locator('.note-card').count()<=161)
   await b('Search anything',false).click();await page.locator('#search-input').fill('Scale fixture');await page.getByText('1500 matches',{exact:true}).waitFor()

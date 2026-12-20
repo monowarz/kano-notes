@@ -87,7 +87,8 @@ const KanoModel = (() => {
  const liveSpaces=s=>s.spaces.filter(x=>!x.deleted);
  const byId=(s,id)=>s.notes.find(n=>n.id===id&&!n.deleted);
  const spaceById=(s,id)=>liveSpaces(s).find(x=>x.id===id)||{id:'inbox',name:'Inbox',color:'#79948b'};
- const title=n=>n.title.trim()||'Untitled note';
+ const itemType=n=>n?.itemType==='card'&&!n.daily?'card':'document';
+ const title=n=>n.title.trim()||(itemType(n)==='card'?(String(n.document?.content?.[0]?.content?.map(t=>t.text||'').join('')||n.plain||n.body||'').trim().split(/\n/)[0].slice(0,72)||'Untitled card'):'Untitled note');
  const excerpt=n=>(typeof n.plain==='string'?n.plain:n.body).replace(/^#{1,6}\s+/gm,'').replace(/^\s*[-*>]\s*(\[[ xX]\]\s*)?/gm,'').replace(/[*_\x60#]/g,'').trim().replace(/\s+/g,' ')||'Start writing…';
  const words=n=>(typeof n.plain==='string'?n.plain:n.body).trim()?(typeof n.plain==='string'?n.plain:n.body).trim().split(/\s+/).filter(x=>!/^[-#>*]+$/.test(x)).length:0;
  function filtered(s,view,q=''){
@@ -101,7 +102,7 @@ const KanoModel = (() => {
  function update(n,patch){Object.assign(n,patch,{updated:new Date().toISOString()});return n}
  function headingIds(body){return body.split('\n').flatMap((line,i)=>{const h=line.match(/^(#{1,3})\s+(.+)$/);return h?[{id:'heading-'+i,text:h[2],level:h[1].length}]:[]})}
  const formatDate=(value,style='short')=>{const d=new Date(value);if(Number.isNaN(d.getTime()))return 'Unknown date';if(style==='short'&&localDate(d)===localDate())return 'Today';return new Intl.DateTimeFormat('en',style==='full'?{month:'long',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'}).format(d)};
- function validate(data){return data&&data.version===1&&Array.isArray(data.notes)&&Array.isArray(data.spaces)&&data.settings&&data.notes.every(n=>typeof n.id==='string'&&typeof n.title==='string'&&typeof n.body==='string'&&Array.isArray(n.tags))&&data.spaces.every(s=>typeof s.id==='string'&&typeof s.name==='string'&&/^#[0-9a-f]{6}$/i.test(s.color))}
- return {STORAGE_KEY,LEGACY_STORAGE_KEY,DEFAULT_ACCENT,accentOptions,validHex,tagKey,normalize,ensureTag,commitTags,usedTags,tagPalette,presetTagColor,tagInfo,snapshot,historyRecord,historyStep,deriveAccent,contrast,colors,localDate,uid,defaults,active,liveSpaces,byId,spaceById,title,excerpt,words,filtered,search,create,daily,update,headingIds,formatDate,validate};
+ function validate(data){return data&&data.version===1&&Array.isArray(data.notes)&&Array.isArray(data.spaces)&&data.settings&&data.notes.every(n=>typeof n.id==='string'&&typeof n.title==='string'&&typeof n.body==='string'&&Array.isArray(n.tags)&&(n.itemType===undefined||n.itemType==='document'||n.itemType==='card'&&!n.daily))&&data.spaces.every(s=>typeof s.id==='string'&&typeof s.name==='string'&&/^#[0-9a-f]{6}$/i.test(s.color))}
+ return {STORAGE_KEY,LEGACY_STORAGE_KEY,DEFAULT_ACCENT,accentOptions,validHex,tagKey,normalize,ensureTag,commitTags,usedTags,tagPalette,presetTagColor,tagInfo,snapshot,historyRecord,historyStep,deriveAccent,contrast,colors,localDate,uid,defaults,active,liveSpaces,byId,spaceById,itemType,title,excerpt,words,filtered,search,create,daily,update,headingIds,formatDate,validate};
 })();
 if(typeof module!=='undefined')module.exports=KanoModel;

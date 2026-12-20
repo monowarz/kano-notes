@@ -146,6 +146,14 @@ function createDemoServer({port=8001}={}){
        const previous=staged.get(e.key);if(previous&&JSON.stringify(previous.entry.payload)!==JSON.stringify(a))return response(res,400,{message:'Asset identity immutable'})
       }
       if(staged.get(e.key)?.entry.payload.deleted===true&&e.payload.deleted!==true)return response(res,400,{message:"Deleted records cannot be restored. Update Kano."})
+      if(e.kind==='note'){
+       const previous=staged.get(e.key)?.entry.payload
+       if(e.payload.deleted===true)delete e.payload.itemType
+       else{
+        if(!Object.hasOwn(e.payload,'itemType')&&previous&&Object.hasOwn(previous,'itemType'))e.payload.itemType=previous.itemType
+        if(Object.hasOwn(e.payload,'itemType')&&!(e.payload.itemType==='document'||e.payload.itemType==='card'&&e.payload.daily===null))return response(res,400,{message:'Invalid library item type'})
+       }
+      }
       staged.set(e.key,{entry:e,version:s.head+1})
      }
      const total=[...staged.values()].reduce((n,e)=>n+Buffer.byteLength(JSON.stringify(e.entry)),0);if(total>16*MIB)return response(res,400,{message:'Cloud text limit reached'})

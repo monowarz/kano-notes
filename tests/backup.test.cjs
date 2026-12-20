@@ -54,3 +54,9 @@ test('backup restores exact private note IDs and link marks including historical
  assert.deepEqual(out.workspace.notes[0].document,a.document);assert.deepEqual(out.revisions,source.revisions)
  assert.equal(out.workspace.notes[0].document.content[0].content[0].marks[0].attrs.noteId,out.workspace.notes[1].id)
 })
+
+test('museum backup keeps card type and rejects unknown types',async()=>{
+ const s=make();s.workspace.notes[0].itemType='card'
+ assert.equal((await decodeBackup(await encodeBackup(s))).snapshot.workspace.notes[0].itemType,'card')
+ s.workspace.notes[0].itemType='arbitrary';await assert.rejects(encodeBackup(s),/Invalid library item type/)
+})

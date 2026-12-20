@@ -113,3 +113,29 @@ test('stale pending write from older client is rejected then recovered using clo
  const push=t.push.bind(t);t.push=async p=>{if(p.changes.some(e=>e.kind==='note'&&e.payload.deleted!==true&&t.records.get(e.key)?.entry.payload.deleted===true))throw Object.assign(Error('Deleted record cannot be restored'),{code:'deleted-record'});return push(p)}
  assert.equal(await f.cycle(),'synced');assert.equal((await b.load()).notes.find(n=>n.id===id).deleted,true)
 }))
+
+test('museum cards have stable identity, validate type, and merge conversion independently of content',async()=>{
+ const w=workspace();w.notes[0].itemType='card';const base=await localEntries(snap(w))
+ assert.equal(note(base).payload.itemType,'card')
+ const invalid=clone(base);note(invalid).payload.itemType='unknown';assert.throws(()=>validateLibrary(invalid),/Invalid library item type/)
+ const daily=clone(base);note(daily).payload.daily='2026-12-20';assert.throws(()=>validateLibrary(daily),/Invalid library item type/)
+ const l=clone(w),r=clone(w);l.notes[0].itemType='document';edit(r,'Concurrent reflection')
+ const merged=await mergeEntries(base,await localEntries(snap(l)),await localEntries(snap(r)))
+ assert.equal(merged.conflicts,0);assert.equal(note(merged.entries).payload.id,w.notes[0].id)
+ assert.equal(note(merged.entries).payload.itemType,'document');assert.equal(note(merged.entries).payload.body,'Concurrent reflection')
+ const dead=clone(w);dead.notes[0].deleted=true;const tomb=await localEntries(snap(dead));assert.equal(note(tomb).payload.itemType,undefined)
+ const deleted=await mergeEntries(base,await localEntries(snap(r)),tomb);assert.equal(note(deleted.entries).payload.deleted,true)
+})
+
+test('upgrading old baseline fetches existing card types without losing offline edits',()=>withRepos(async(a)=>{
+ const t=new MemoryTransport(),w=workspace();w.notes[0].itemType='card';const full=await localEntries(snap(w));await t.push({head:0,opId:'seed',changes:full})
+ // An old reader knows the document, but dropped the unknown card marker.
+ const old=workspace(),oldBase=await localEntries(snap(old));await a.commit(old)
+ const revision=(await a.readSyncSnapshot()).revision
+ await a.writeSyncState({id:'sync',rev:0,binding:'account',head:1,base:oldBase,pending:null,attached:true,paused:false,confirmedLocalRevision:revision},0,revision)
+ const local=await a.load();edit(local,'Offline thought from old app');await a.commit(local)
+ const e=new SyncEngine(a,t,'account');assert.equal(await e.cycle(),'synced')
+ assert.equal((await a.load()).notes[0].itemType,'card');assert.equal((await a.load()).notes[0].body,'Offline thought from old app')
+ assert.equal((await a.syncState()).museumTypesVersion,1)
+ assert.equal(t.records.get('note:'+w.notes[0].id).entry.payload.itemType,'card')
+}))
