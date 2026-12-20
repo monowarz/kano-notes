@@ -33,7 +33,7 @@ async function run(){
   await a.goto(origin);await button(a,'Skip tour').click();await saved(a)
   await a.locator('.capture').click();await title(a,'Sync QA note');await body(a).locator('p').first().click();await a.keyboard.insertText('Original shared thought');await saved(a)
   const [chooser]=await Promise.all([a.waitForEvent('filechooser'),button(a,'Insert image or GIF').click()]);await chooser.setFiles(path.join(__dirname,'fixtures','animated.gif'));await a.locator('.kano-media img').waitFor();await saved(a)
-  await button(a,'Edit tags').click();await a.getByLabel('Create a new tag').fill('Sync Test');await a.getByLabel('New tag color',{exact:true}).fill('#a6427a');await button(a,'Add').click();await button(a,'Save tags').click();await saved(a)
+  await button(a,'Edit tags').click();await a.getByLabel('Create a new tag').fill('Sync Test');await a.getByLabel('New tag color',{exact:true}).selectOption('#926796');await button(a,'Add').click();await button(a,'Save tags').click();await saved(a)
   await modeRead(a);await openSettings(a);check('account UI optional; no remote activity without consent',demo.metrics.pushes===0)
   await auth(a,true);check('authenticated review does not upload notes or assets',demo.metrics.pushes===0&&demo.metrics.uploads===0)
   await a.screenshot({path:path.join(__dirname,'../docs/sync-review.png')})
@@ -44,7 +44,7 @@ async function run(){
   await openSettings(b,true);await auth(b,false);await b.screenshot({path:path.join(__dirname,'../docs/sync-mobile-review.png')})
   await attach(b,'Use cloud workspace')
   await button(b,'Sync QA note').click();await b.locator('.kano-media img').waitFor()
-  check('separate mobile workspace downloads note, color tag and GIF poster', (await body(b).innerText()).includes('Original shared thought')&&await b.locator('.doc-meta [data-value="Sync Test"]').getAttribute('style')==='--tag-color:#a6427a'&&await button(b,'Play GIF').isVisible())
+  check('separate mobile workspace downloads note, color tag and GIF poster', (await body(b).innerText()).includes('Original shared thought')&&await b.locator('.doc-meta [data-value="Sync Test"]').getAttribute('style')==='--tag-color:#926796'&&await button(b,'Play GIF').isVisible())
   check('mobile workspace width fits viewport',await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   // Offline write on device A. Device B can independently change metadata.
   await desktop.setOffline(true);await button(a,'Edit note').click();await title(a,'Edited offline on desktop');await modeRead(a);await a.locator('#save-status').getByText('Saved locally · offline',{exact:true}).waitFor()

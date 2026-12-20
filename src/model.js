@@ -5,6 +5,8 @@ const KanoModel = (() => {
  const DEFAULT_ACCENT='#276749';
  const accentOptions=[['Forest','#276749'],['Ocean','#3268a4'],['Lavender','#7855a6'],['Coral','#b95348'],['Amber','#9a681b'],['Slate','#536675']];
  const colors=['#58856b','#527a9b','#a17a42','#926796','#b36f59','#79948b'];
+ const tagPalette=[['Forest','#58856b'],['Teal','#558c8d'],['Blue','#527a9b'],['Lavender','#926796'],['Rose','#b87587'],['Terracotta','#b36f59'],['Amber','#a17a42'],['Slate','#718392'],['Neutral','#93938b']];
+ const presetTagColor=c=>tagPalette.some(([,v])=>v===c);
  const localDate=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  const before=(days,hour=14)=>{const d=new Date();d.setDate(d.getDate()-days);d.setHours(hour,15,0,0);return d.toISOString()};
  const uid=()=>globalThis.crypto?.randomUUID?.()||'note-'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -34,10 +36,23 @@ const KanoModel = (() => {
  }
  function ensureTag(s,name,color){const clean=String(name??'').trim().replace(/^#+/,'').trim().slice(0,40),key=tagKey(clean);if(!key)return null;let t=s.tagLibrary.find(t=>t.key===key);if(!t){t={key,name:clean,color:validHex(color)?color:colors[s.tagLibrary.length%colors.length]};s.tagLibrary.push(t)}else if(validHex(color))t.color=color;return t}
  // A draft is committed in one operation; canceling a draft cannot change the workspace.
+ // Keep legacy registry records for sync/restore, but expose only actual references.
+ function usedTags(s,{includeTrash=false}={}){
+  const keys=new Set((s.notes||[]).filter(n=>!n.deleted&&(includeTrash||!n.trashed)).flatMap(n=>(n.tags||[]).map(tagKey)));
+  return (s.tagLibrary||[]).filter(t=>keys.has(t.key));
+ }
  function commitTags(s,n,library,selected){
   const keys=new Set(Array.from(selected,tagKey));
+  const existingUsed=new Set(usedTags(s,{includeTrash:true}).map(t=>t.key));
   const tags=[];
-  for(const entry of library){const t=ensureTag(s,entry.name,entry.color);if(t&&keys.has(t.key)&&!tags.includes(t.name))tags.push(t.name)}
+  for(const entry of library){
+   const key=tagKey(entry.name);if(!key||(!keys.has(key)&&!existingUsed.has(key)))continue;
+   const old=s.tagLibrary.find(t=>t.key===key);
+   // Legacy colors survive unchanged; newly chosen colors must be in the palette.
+   const color=old?.color===entry.color||presetTagColor(entry.color)?entry.color:old?.color||tagPalette[0][1];
+   const t=ensureTag(s,entry.name,color);
+   if(t&&keys.has(t.key)&&!tags.includes(t.name))tags.push(t.name);
+  }
   update(n,{tags});return tags;
  }
  function snapshot(n){return {title:n.title,body:n.body,rich:typeof n.rich==='string'?n.rich:null}}
@@ -87,6 +102,6 @@ const KanoModel = (() => {
  function headingIds(body){return body.split('\n').flatMap((line,i)=>{const h=line.match(/^(#{1,3})\s+(.+)$/);return h?[{id:'heading-'+i,text:h[2],level:h[1].length}]:[]})}
  const formatDate=(value,style='short')=>{const d=new Date(value);if(Number.isNaN(d.getTime()))return 'Unknown date';if(style==='short'&&localDate(d)===localDate())return 'Today';return new Intl.DateTimeFormat('en',style==='full'?{month:'long',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'}).format(d)};
  function validate(data){return data&&data.version===1&&Array.isArray(data.notes)&&Array.isArray(data.spaces)&&data.settings&&data.notes.every(n=>typeof n.id==='string'&&typeof n.title==='string'&&typeof n.body==='string'&&Array.isArray(n.tags))&&data.spaces.every(s=>typeof s.id==='string'&&typeof s.name==='string'&&/^#[0-9a-f]{6}$/i.test(s.color))}
- return {STORAGE_KEY,LEGACY_STORAGE_KEY,DEFAULT_ACCENT,accentOptions,validHex,tagKey,normalize,ensureTag,commitTags,tagInfo,snapshot,historyRecord,historyStep,deriveAccent,contrast,colors,localDate,uid,defaults,active,liveSpaces,byId,spaceById,title,excerpt,words,filtered,search,create,daily,update,headingIds,formatDate,validate};
+ return {STORAGE_KEY,LEGACY_STORAGE_KEY,DEFAULT_ACCENT,accentOptions,validHex,tagKey,normalize,ensureTag,commitTags,usedTags,tagPalette,presetTagColor,tagInfo,snapshot,historyRecord,historyStep,deriveAccent,contrast,colors,localDate,uid,defaults,active,liveSpaces,byId,spaceById,title,excerpt,words,filtered,search,create,daily,update,headingIds,formatDate,validate};
 })();
 if(typeof module!=='undefined')module.exports=KanoModel;

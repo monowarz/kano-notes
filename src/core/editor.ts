@@ -8,6 +8,7 @@ import {closeHistory} from '@tiptap/pm/history'
 import type {Asset} from './repository'
 import {markdown,plainText} from './projection'
 import {validNoteTarget} from './connections'
+import {BlockControls} from './block-controls'
 
 type Options={
   onChange:(data:{document:JSONContent;body:string;plain:string})=>void
@@ -153,6 +154,7 @@ export class EditorSession{
   host:HTMLElement
   editor:Editor
   private options:Options
+  private blockControls?:BlockControls
   constructor(initial:JSONContent,options:Options){
     this.options=options
     this.host=document.createElement('article');this.host.id='note-body';this.host.className='reading-content editor-host'
@@ -176,11 +178,11 @@ export class EditorSession{
       onUpdate:({editor:e})=>{const document=e.getJSON();this.decorate();options.onChange({document,body:markdown(document),plain:plainText(document)});options.onState()},
       onTransaction:stateUpdate,onSelectionUpdate:stateUpdate,onFocus:()=>options.onFocus()
     })
-    this.editor=editor;this.decorate()
+    this.editor=editor;this.blockControls=new BlockControls(editor,this.host,options.onMessage);this.decorate()
   }
   decorate(){
     if(!this.editor)return
-    this.host.dataset.empty=String(this.editor.isEmpty)
+    this.blockControls?.update();this.host.dataset.empty=String(this.editor.isEmpty)
     this.host.querySelectorAll('h2,h3').forEach((h,i)=>h.id='kano-heading-'+i)
     if(!this.editor.isEditable&&!this.options.canCheck())this.host.querySelectorAll<HTMLInputElement>('li[data-type=taskItem] input').forEach(i=>i.disabled=true)
     for(const link of this.host.querySelectorAll<HTMLElement>('[data-kano-note-link]')){
@@ -246,5 +248,5 @@ export class EditorSession{
     return this.editor.chain().focus(undefined,{scrollIntoView:false}).command(({tr})=>{closeHistory(tr);return true}).insertContent([{type:'kanoImage',attrs:{assetId:asset.id,name:asset.name,mime:asset.mime,width:asset.width,height:asset.height}},{type:'paragraph'}]).run()
   }
   replace(document:JSONContent){this.editor.commands.setContent(document);this.decorate()}
-  destroy(){this.editor.destroy();this.host.remove()}
+  destroy(){this.blockControls?.destroy();this.editor.destroy();this.host.remove()}
 }

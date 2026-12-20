@@ -20,22 +20,22 @@ test('tag names are safe keys and no duplicate case variants',()=>{const s=M.def
 test('new daily page registers reusable Daily tag',()=>{const s=M.defaults();M.daily(s);assert(s.tagLibrary.some(t=>t.key==='daily'))});
 test('accent palette remains legal, contrast-aware in both modes',()=>{for(const c of [...M.accentOptions.map(x=>x[1]),'#ffffff','#000000','#ffff00','#ff0000','#ff00ff','#777777','#00ff00'])for(const dark of [false,true]){const v=M.deriveAccent(c,dark);assert(Object.values(v).every(M.validHex));assert(M.contrast(v.primary,v.on)>=4.5,JSON.stringify({c,dark,v}));assert(M.contrast(v.primary,v.accent)>=4.5,JSON.stringify({c,dark,v}))}});
 test('invalid custom accent falls back to default',()=>{assert.deepEqual(M.deriveAccent('url(javascript:1)',true),M.deriveAccent(M.DEFAULT_ACCENT,true))});
-test('tag commit creates custom colored tags, selects existing tags, and survives serialization',()=>{
+test('tag commit creates preset colored tags, selects existing tags, and survives serialization',()=>{
  const s=M.defaults(),n=s.notes[0],draft=s.tagLibrary.map(t=>({...t}));
- draft.push({name:'Film festival',key:'film festival',color:'#d1495b'});
+ draft.push({name:'Film festival',key:'film festival',color:'#b36f59'});
  M.commitTags(s,n,draft,new Set(['film','film festival']));
  assert.deepEqual(n.tags,['Film','Film festival']);
  const reload=M.normalize(JSON.parse(JSON.stringify(s)));
- assert.equal(M.tagInfo(reload,'Film festival').color,'#d1495b');
+ assert.equal(M.tagInfo(reload,'Film festival').color,'#b36f59');
  assert.equal(M.byId(reload,n.id).tags[1],'Film festival');
 });
 test('tag draft cancel has no side effect; commit color follows existing tag across notes',()=>{
  const s=M.defaults(),n=s.notes[0],draft=s.tagLibrary.map(t=>({...t}));
- draft.find(t=>t.key==='film').color='#abba55';
- assert.notEqual(M.tagInfo(s,'Film').color,'#abba55');
+ draft.find(t=>t.key==='film').color='#926796';
+ assert.notEqual(M.tagInfo(s,'Film').color,'#926796');
  M.commitTags(s,n,draft,new Set(['Research']));
  assert.deepEqual(n.tags,['Research']);
- assert.equal(M.tagInfo(s,'Film').color,'#abba55');
+ assert.equal(M.tagInfo(s,'Film').color,'#926796');
  assert(M.byId(s,'editing').tags.includes('Film'));
 });
 test('tag commit can clear all tags without losing library',()=>{
@@ -63,3 +63,19 @@ test('history is capped to 80 undo entries',()=>{
  for(let i=0;i<100;i++){const next={...prev,body:String(i)};h=M.historyRecord(h,prev,next,'command',i);prev=next}
  assert.equal(h.past.length,80);
 });
+test('visible tag choices derive from live references and retain archive/trash metadata safely',()=>{
+ const s=M.defaults(),n=M.create(s);const orphan=M.ensureTag(s,'Unused','#58856b');const archive=M.byId(s,'old-notes');archive.tags=['ArchiveOnly'];M.normalize(s)
+ assert(!M.usedTags(s).some(t=>t.key===orphan.key));assert(M.usedTags(s).some(t=>t.key==='archiveonly'))
+ M.commitTags(s,n,[{key:'temporary',name:'Temporary',color:'#b87587'},{key:'never used',name:'Never used',color:'#58856b'}],new Set(['temporary']))
+ assert(!s.tagLibrary.some(t=>t.key==='never used'));assert(M.usedTags(s).some(t=>t.key==='temporary'))
+ n.trashed=true;assert(!M.usedTags(s).some(t=>t.key==='temporary'));assert(M.usedTags(s,{includeTrash:true}).some(t=>t.key==='temporary'))
+ n.trashed=false;assert(M.usedTags(s).some(t=>t.key==='temporary'))
+ M.commitTags(s,n,M.usedTags(s),new Set());assert(!M.usedTags(s).some(t=>t.key==='temporary'));assert(s.tagLibrary.some(t=>t.key==='temporary'))
+})
+test('new tag drafts reject custom colors but preserve existing historical ones',()=>{
+ const s=M.defaults(),n=M.create(s);M.ensureTag(s,'Legacy','#abcdef');n.tags=['Legacy']
+ M.commitTags(s,n,[{name:'Legacy',color:'#abcdef'},{name:'New',color:'#ffffff'}],new Set(['legacy','new']))
+ assert.equal(M.tagInfo(s,'Legacy').color,'#abcdef');assert(M.presetTagColor(M.tagInfo(s,'New').color))
+ M.commitTags(s,n,[{name:'Legacy',color:'#b87587'},{name:'New',color:'#ffffff'}],new Set(['legacy','new']))
+ assert.equal(M.tagInfo(s,'Legacy').color,'#b87587')
+})
