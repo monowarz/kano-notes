@@ -6,8 +6,9 @@ function run(cmd,args){
  if(result.error)throw result.error
  if(result.status!==0)process.exit(result.status||1)
 }
+run(process.execPath,['tools/check-lock.cjs','--installed-only'])
 for(const script of ['check','build'])run(npm,['run',script])
 run(process.execPath,['tools/check-artifact.cjs'])
 run(npm,['test'])
-for(const suite of ['standalone','browser','pwa','hosting','account','refinement','museum-foundation','museum-library','museum-sources','transfer','connections','sync','share','collaboration','release'])run(npm,['run','test:'+suite])
+for(const suite of ['standalone','browser','pwa','hosting','account','refinement','museum-foundation','museum-library','museum-sources','museum-curation','transfer','connections','sync','share','collaboration','release'])run(npm,['run','test:'+suite])
 console.log('\nAll release gates passed. No deploy was performed by this command.')

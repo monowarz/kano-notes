@@ -1,6 +1,10 @@
-# Kano 1.4.0 — Idea Museum: Sources
+# Kano 1.5.0 — Idea Museum: Curated Spaces & Connections
 
-**Update from 1.2.x or 1.3.0:** follow [MUSEUM-PHASE2-UPDATE.md](MUSEUM-PHASE2-UPDATE.md) first. It includes the required additive SQL migrations and the source-preview Worker setup (no new service or key).
+**Start here:** [MUSEUM-PHASE3-UPDATE.md](MUSEUM-PHASE3-UPDATE.md) is the cumulative update guide, including the required additive SQL migration and the corrected lockfile.
+
+## Earlier: Kano 1.4.0 — Idea Museum Sources
+
+**Previous update from 1.2.x or 1.3.0:** follow [MUSEUM-PHASE2-UPDATE.md](MUSEUM-PHASE2-UPDATE.md) first. It includes the required additive SQL migrations and the source-preview Worker setup (no new service or key).
 
 ## Earlier: Kano 1.3.0 — Idea Museum Phase 1
 

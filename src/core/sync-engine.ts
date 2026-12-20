@@ -11,7 +11,7 @@ export type SyncHooks={
  conflicts?:(count:number,metadataCount:number)=>void
 }
 const defaultHooks=(repo:Repository):SyncHooks=>({prepare:async()=>{},canApply:()=>true,apply:(w,a,s,r,e,replace)=>repo.applySync(w,a,s,r,e,replace)})
-const stateWith=(binding:string,rev:number):SyncState=>({id:'sync',binding,rev,head:0,base:[],pending:null,attached:true,paused:false,museumTypesVersion:1,museumSourcesVersion:1})
+const stateWith=(binding:string,rev:number):SyncState=>({id:'sync',binding,rev,head:0,base:[],pending:null,attached:true,paused:false,museumTypesVersion:1,museumSourcesVersion:1,museumCurationVersion:1})
 const contentOnly=(entries:SyncEntry[])=>entries.filter(e=>e.kind!=='asset').sort((a,b)=>a.key.localeCompare(b.key))
 const changedContent=(local:SyncEntry[],desired:SyncEntry[])=>!equal(contentOnly(local),contentOnly(desired))
 export class SyncEngine{
@@ -71,7 +71,7 @@ export class SyncEngine{
    this.hooks.progress?.('Checking for changes…')
    // Older versions did not include itemType in their normalized baseline.
    // Read complete remote history once, retaining the old baseline for a three-way merge.
-   const upgrade=state.museumTypesVersion!==1||state.museumSourcesVersion!==1
+   const upgrade=state.museumTypesVersion!==1||state.museumSourcesVersion!==1||state.museumCurationVersion!==1
    const remote=upgrade?await this.pulled([],0):await this.pulled(state.base,state.head)
    if(remote.head<state.head)throw Error('Cloud history moved backwards. Sync stopped to protect your notes.')
    if(!upgrade&&remote.head===state.head&&state.confirmedLocalRevision===current.revision){
@@ -82,7 +82,7 @@ export class SyncEngine{
    }
    const local=await localEntries(current.snapshot,this.cache)
    const merged=await mergeEntries(state.base,local,remote.entries)
-   let next:SyncState={...state,head:remote.head,base:remote.entries,pending:null,museumTypesVersion:1,museumSourcesVersion:1}
+   let next:SyncState={...state,head:remote.head,base:remote.entries,pending:null,museumTypesVersion:1,museumSourcesVersion:1,museumCurationVersion:1}
    if(changedContent(local,merged.entries)){
     if(!this.hooks.canApply(false))throw new SyncDeferred()
     this.hooks.progress?.('Receiving changes…')

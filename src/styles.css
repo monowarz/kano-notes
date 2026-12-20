@@ -972,3 +972,48 @@ input,textarea,[contenteditable=true],.reading-content{user-select:text;-webkit-
  .source-working>.source-reflection-label{grid-column:2;grid-row:3}
  .source-working>.editor-host{grid-column:2;grid-row:4;min-width:0}
 }
+
+/* Museum: curated space navigation and relationship pickers. */
+.space-tree-row{display:flex;align-items:center;gap:2px;padding-inline-start:calc(var(--indent,0)*10px);min-width:0}
+.space-tree-row .nav-item{min-width:0;flex:1;padding-inline:7px}
+.space-tree-row>.icon-btn,.tree-indent{flex:0 0 22px;width:22px;min-width:22px;height:32px}
+.space-tree-row>.icon-btn .icon{width:14px;height:14px}
+.space-curation:not([hidden]){padding:0 20px 8px;display:flex;flex-direction:column;gap:8px;min-width:0;flex-shrink:0}
+.space-path{display:flex;align-items:center;gap:3px;overflow-x:auto;font-size:11px;color:var(--muted);white-space:nowrap}
+.space-path button{color:var(--primary);padding:5px 0}
+.space-path .icon{width:12px;height:12px;flex:none}
+.space-quick-actions{display:flex;gap:7px;flex-wrap:wrap}
+.space-quick-actions .secondary{flex:1;min-width:max-content;font-size:11px;min-height:34px;justify-content:center;padding:7px 9px;display:flex;gap:5px;align-items:center}
+.space-quick-actions .icon{width:14px;height:14px}
+.space-children{display:flex;gap:6px;overflow:auto;padding-bottom:2px}
+.space-child{display:flex;align-items:center;gap:7px;min-height:38px;flex:none;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:12px;max-width:220px}
+.space-child strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.space-child .icon{width:15px;height:15px;flex:none}
+.membership-count{font-size:10px;color:var(--muted);flex:none}
+.curation-form{display:flex;flex-direction:column;gap:12px}
+.curation-form .modal-copy{margin:0}
+.curation-results{max-height: min(38vh,320px);overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px}
+.curation-choice{min-height:50px;border-radius:10px;padding:8px 10px;display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--ink)}
+.curation-choice:hover,.curation-choice:has(input:checked){background:var(--accent)}
+.curation-choice input{flex:none;accent-color:var(--primary);width:17px;height:17px}
+.curation-choice>.icon{flex:none;width:17px;height:17px;color:var(--muted)}
+.curation-choice>span{display:grid;min-width:0;gap:3px}
+.curation-choice strong,.curation-choice small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.curation-choice small{font-size:11px;color:var(--muted)}
+.curation-choice:has(input:disabled){opacity:.65;cursor:default}
+.curation-fields{display:grid;gap:10px}
+.curation-fields select,.curation-fields input{width:100%;min-width:0}
+.curation-form .modal-actions{flex-wrap:wrap}
+#curation-count{margin-right:auto;align-self:center}
+.connect-items-button{display:flex;align-items:center;gap:6px;justify-content:center;align-self:flex-start}
+.relation-row{display:flex;align-items:center;gap:4px;min-width:0}
+.relation-row .connection-card{flex:1;min-width:0}
+.relation-row .connection-card small{white-space:normal;overflow-wrap:anywhere}
+.relation-row>.icon-btn{flex:none}
+@media(min-width:901px){.app.library-expanded .space-curation:not([hidden]){padding-inline:clamp(22px,4vw,54px)}.app.library-expanded .space-quick-actions .secondary{flex:0 0 auto}}
+@media(max-width:1150px) and (min-width:761px){.space-tree-row{padding-inline-start:0}.space-tree-row>.icon-btn,.space-tree-row>.tree-indent{display:none}.space-tree-row .nav-item{justify-content:center}}
+@media(max-width:760px){.space-curation:not([hidden]){padding-inline:21px}.curation-choice{min-height:52px}.space-quick-actions .secondary{min-height:40px}.curation-results{max-height:33dvh}}
+.doc-connect{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;color:var(--primary);background:var(--accent);font-size:11px;line-height:1.5}
+.doc-connect .icon{width:14px;height:14px}
+.doc-connect:hover{background:var(--accent-strong)}
+@media(max-width:760px){.doc-connect{min-height:32px}}

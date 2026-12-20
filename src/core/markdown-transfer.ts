@@ -1,8 +1,9 @@
+import type {MuseumConnection} from './curation'
 import type {MuseumSource} from './museum-source'
 import type {JSONContent} from '@tiptap/core'
 import type {Asset} from './repository'
 import {validateDocument} from './editor'
-export type ImportedNote={museumSource?:MuseumSource;itemType?:'document'|'card';title:string;document:JSONContent;tags?:{name:string;color?:string}[];source:string;importId?:string}
+export type ImportedNote={museumConnections?:MuseumConnection[];museumSource?:MuseumSource;itemType?:'document'|'card';title:string;document:JSONContent;tags?:{name:string;color?:string}[];source:string;importId?:string}
 export type ImportResult={notes:ImportedNote[];assets:Asset[];warnings:string[]}
 export type NoteLinkResolver=(path:string)=>string|null
 export type ImageResolver=(path:string,alt:string)=>Promise<Asset|null>

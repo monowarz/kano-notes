@@ -1,7 +1,7 @@
 /* Loopback-only, temporary contract emulator. Not a production backend.
    Use invented test credentials. All cloud demo data disappears on process exit. */
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
-const {checkShareDocument:shareCheck,canonical,validateMuseumSource}=require('./demo-validation.cjs')
+const {checkShareDocument:shareCheck,canonical,validateMuseumSource,validMemberships,validParent,validConnections}=require('./demo-validation.cjs')
 const MIB=1048576,root=path.join(__dirname,'dist')
 function createDemoServer({port=8001}={}){
  const accounts=new Map(),tokens=new Map(),refresh=new Map(),workspaces=new Map(),media=new Map(),shares=new Map(),memberships=new Map()
@@ -156,6 +156,10 @@ function createDemoServer({port=8001}={}){
         if(Object.hasOwn(e.payload,'itemType')&&!(e.payload.itemType==='document'||e.payload.itemType==='card'&&e.payload.daily===null))return response(res,400,{message:'Invalid library item type'})
        }
       }
+      const oldCuration=staged.get(e.key)?.entry.payload
+      const fields=e.kind==='note'?['museumSpaceIds','museumConnections']:e.kind==='space'?['museumParent']:[]
+      for(const f of fields){if(e.payload.deleted===true)delete e.payload[f];else if(!Object.hasOwn(e.payload,f)&&oldCuration&&Object.hasOwn(oldCuration,f))e.payload[f]=oldCuration[f]}
+      if(e.kind==='note'&&(!validMemberships(e.payload.museumSpaceIds)||!validConnections(e.payload.museumConnections,e.payload.id))||e.kind==='space'&&!validParent(e.payload.museumParent,e.payload.id))return response(res,400,{message:'Invalid museum curation'})
       staged.set(e.key,{entry:e,version:s.head+1})
      }
      const total=[...staged.values()].reduce((n,e)=>n+Buffer.byteLength(JSON.stringify(e.entry)),0);if(total>16*MIB)return response(res,400,{message:'Cloud text limit reached'})

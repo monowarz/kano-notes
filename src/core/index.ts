@@ -17,3 +17,4 @@ export * from './collaboration'
 
 export * from './profile'
 export * from './museum-source'
+export * from './curation'

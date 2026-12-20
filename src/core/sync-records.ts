@@ -6,6 +6,7 @@ import {images,markdown,plainText} from './projection'
 import {mediaCheck} from './backup'
 import {MEDIA_LIMITS} from './media'
 import {validateMuseumSource} from './museum-source'
+import {validMemberships,validParent,validConnections,mergeMemberships,mergeConnections,repairCuration} from './curation'
 const enc=new TextEncoder(),MIB=1048576
 export const MAX_CLOUD_TEXT=16*MIB,MAX_RECORD_BYTES=4*MIB,MAX_BATCH_BYTES=8*MIB
 const need=(ok:unknown,message:string)=>{if(!ok)throw Error(message)}
@@ -28,7 +29,7 @@ export function canonical(value:unknown):string{
 export const equal=(a:unknown,b:unknown)=>canonical(a)===canonical(b)
 export const digest=async(blob:Blob|Uint8Array<ArrayBuffer>)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',blob instanceof Blob?await blob.arrayBuffer():blob)),x=>x.toString(16).padStart(2,'0')).join('')
 const keyOf=(kind:SyncEntry['kind'],key:string)=>kind+':'+key
-const noteFields=['id','title','body','document','plain','created','updated','space','tags','favorite','archived','trashed','daily','deleted','itemType','museumSource'] as const
+const noteFields=['id','title','body','document','plain','created','updated','space','tags','favorite','archived','trashed','daily','deleted','itemType','museumSource','museumSpaceIds','museumConnections'] as const
 function cleanNote(raw:NoteRecord):NoteRecord{
  const n={} as NoteRecord;for(const field of noteFields)if(raw[field]!==undefined)(n as Record<string,unknown>)[field]=raw[field]
  if(n.deleted===true)return {id:n.id,created:n.created,updated:n.updated,title:"",body:"",plain:"",document:emptyDocument(),space:"inbox",tags:[],favorite:false,archived:false,trashed:true,daily:null,deleted:true}
@@ -43,13 +44,14 @@ export function validateEntry(entry:SyncEntry):SyncEntry{
   need(id(p.id)&&entry.key===keyOf('note',String(p.id))&&str(p.title,1_000_000)&&str(p.body,MAX_RECORD_BYTES)&&date(p.created)&&date(p.updated)&&id(p.space)&&Array.isArray(p.tags)&&p.tags.length<=10000&&p.tags.every(t=>str(t,40)&&tagKey(t).length>0)&&['favorite','archived','trashed'].every(k=>typeof p[k]==='boolean')&&(p.daily===null||str(p.daily,10)&&/^\d{4}-\d{2}-\d{2}$/.test(p.daily))&&isObj(p.document),'Invalid cloud note')
   need(p.itemType===undefined||p.itemType==='document'||p.itemType==='card'&&p.daily===null,'Invalid library item type')
   need(p.museumSource===undefined||p.deleted===true||p.daily===null&&p.itemType!=='card'&&validateMuseumSource(p.museumSource),'Invalid museum source')
+  need(p.deleted===true||validMemberships(p.museumSpaceIds)&&validConnections(p.museumConnections,p.id),'Invalid museum curation')
   validateDocument((entry.payload as NoteRecord).document!)
   const cleaned=cleanNote(entry.payload as NoteRecord)
   return {kind:'note',key:entry.key,payload:cleaned}
  }
  if(entry.kind==='space'){
-  need(id(p.id)&&p.id!=='inbox'&&entry.key===keyOf('space',String(p.id))&&str(p.name,100)&&hex(p.color),'Invalid cloud space')
-  return {kind:'space',key:entry.key,payload:{id:p.id as string,name:p.name as string,color:p.deleted===true?"#808080":p.color as string,...(p.deleted===true?{name:"Deleted space",deleted:true as const}:{})}}
+  need(id(p.id)&&p.id!=='inbox'&&entry.key===keyOf('space',String(p.id))&&str(p.name,100)&&hex(p.color)&&validParent(p.museumParent,p.id),'Invalid cloud space')
+  return {kind:'space',key:entry.key,payload:{id:p.id as string,name:p.deleted===true?"Deleted space":p.name as string,color:p.deleted===true?"#808080":p.color as string,...(p.deleted===true?{deleted:true as const}:p.museumParent!==undefined?{museumParent:p.museumParent as string|null}:{})}}
  }
  if(entry.kind==='tag'){
   need(str(p.key,100)&&str(p.name,40)&&tagKey(p.name)===p.key&&p.key.length>0&&entry.key===keyOf('tag',p.key)&&hex(p.color),'Invalid cloud tag')
@@ -105,7 +107,7 @@ export async function localEntries(snapshot:Snapshot,cache=new DescriptorCache()
  const result=[...mapEntries(records).values()];validateLibrary(result);return result
 }
 type MergeResult={entries:SyncEntry[];conflicts:number;metadataConflicts:number}
-const groups=[['title','body','document','plain'],['space'],['tags'],['favorite'],['archived','trashed'],['daily'],['itemType'],['museumSource']] as const
+const groups=[['title','body','document','plain'],['space'],['tags'],['favorite'],['archived','trashed'],['daily'],['itemType'],['museumSource'],['museumSpaceIds'],['museumConnections']] as const
 const groupValue=(n:NoteRecord|undefined,group:readonly string[])=>n?group.map(k=>n[k]):undefined
 function mergeTags(b:string[],l:string[],r:string[]){
  const old=new Set(b.map(tagKey)),left=new Map(l.map(x=>[tagKey(x),x])),right=new Map(r.map(x=>[tagKey(x),x]))
@@ -124,6 +126,7 @@ export async function mergeEntries(base:SyncEntry[],local:SyncEntry[],remote:Syn
   if(!right||equal(right,before)){out.set(key,left);continue}
   if(equal(left,before)||equal(left,right))continue
   if(left.kind==='asset'&&right.kind==='asset'){if(left.payload.hash===right.payload.hash&&left.payload.posterHash===right.payload.posterHash&&left.payload.mime===right.payload.mime&&left.payload.width===right.payload.width&&left.payload.height===right.payload.height)continue;throw Error('An image ID has different bytes on two devices. No changes were overwritten.')}
+  if(left.kind==='space'&&right.kind==='space'&&before?.kind==='space'){const p={...right.payload};for(const field of ['name','color','museumParent'] as const)if(equal(right.payload[field],before.payload[field])&&!equal(left.payload[field],before.payload[field]))Object.assign(p,{[field]:left.payload[field]});else if(!equal(left.payload[field],before.payload[field])&&!equal(left.payload[field],right.payload[field]))metadataConflicts++;out.set(key,{kind:'space',key,payload:p});continue}
   if(left.kind!=='note'||right.kind!=='note'){metadataConflicts++;continue}
   const previous=before?.kind==='note'?before.payload:undefined
   // For new note ID collisions preserve both. For existing notes, combine distinct fields.
@@ -134,6 +137,8 @@ export async function mergeEntries(base:SyncEntry[],local:SyncEntry[],remote:Syn
     if(equal(lv,old)||equal(lv,rv))continue
     if(equal(rv,old)){for(const k of group)(merged as Record<string,unknown>)[k]=left.payload[k];continue}
     if(group[0]==='tags'){merged.tags=mergeTags(previous.tags,left.payload.tags,right.payload.tags);continue}
+    if(group[0]==='museumSpaceIds'){const ids=mergeMemberships(previous.museumSpaceIds??[],left.payload.museumSpaceIds??[],right.payload.museumSpaceIds??[]);if(ids.length>32)overlap=true;else merged.museumSpaceIds=ids;continue}
+    if(group[0]==='museumConnections'){const links=mergeConnections(previous.museumConnections??[],left.payload.museumConnections??[],right.payload.museumConnections??[]);if(links.length>100)overlap=true;else merged.museumConnections=links;continue}
     overlap=true
    }
   }
@@ -152,15 +157,15 @@ export async function mergeEntries(base:SyncEntry[],local:SyncEntry[],remote:Syn
  for(const e of conflictCopies)out.set(e.key,e)
  // Same tag name may be capitalized differently; use the shared registry's name.
  const tags=new Map([...out.values()].filter((e):e is Extract<SyncEntry,{kind:'tag'}>=>e.kind==='tag').map(e=>[e.payload.key,e.payload.name]))
- for(const [k,e] of out)if(e.kind==='note'){const names=[...new Set(e.payload.tags.map(t=>tags.get(tagKey(t))??t))];const space=out.get(keyOf("space",String(e.payload.space)));out.set(k,{...e,payload:{...e.payload,tags:names,...(space?.kind==="space"&&space.payload.deleted===true?{space:"inbox"}:{})}})}
- const entries=[...out.values()];validateLibrary(entries);return {entries,conflicts,metadataConflicts}
+ for(const [k,e] of out)if(e.kind==='note'){const names=[...new Set(e.payload.tags.map(t=>tags.get(tagKey(t))??t))];out.set(k,{...e,payload:{...e.payload,tags:names}})}
+ const entries=[...out.values()].map(e=>({...e,payload:{...e.payload}})) as SyncEntry[];repairCuration(entries.flatMap(e=>e.kind==='space'?[e.payload]:[]),entries.flatMap(e=>e.kind==='note'?[e.payload]:[]));validateLibrary(entries);return {entries,conflicts,metadataConflicts}
 }
 export function changesFrom(base:SyncEntry[],desired:SyncEntry[]){const old=mapEntries(base);return desired.filter(x=>!equal(x,old.get(x.key)))}
 export function workspaceFrom(entries:SyncEntry[],previous:Workspace):Workspace{
  const map=mapEntries(entries),values=[...map.values()]
  const notes=values.filter((x):x is Extract<SyncEntry,{kind:'note'}>=>x.kind==='note').map(x=>x.payload)
  const spaces=values.filter((x):x is Extract<SyncEntry,{kind:'space'}>=>x.kind==='space').map(x=>x.payload)
- for(const n of notes)if(spaces.some(s=>s.id===n.space&&s.deleted===true))n.space="inbox"
+ repairCuration(spaces,notes)
  const tagLibrary=values.filter((x):x is Extract<SyncEntry,{kind:'tag'}>=>x.kind==='tag').map(x=>x.payload)
  return {...previous,notes,spaces,tagLibrary,lastId:notes.some(n=>n.id===previous.lastId&&!n.deleted)?previous.lastId:undefined}
 }
