@@ -60,3 +60,10 @@ test('museum backup keeps card type and rejects unknown types',async()=>{
  assert.equal((await decodeBackup(await encodeBackup(s))).snapshot.workspace.notes[0].itemType,'card')
  s.workspace.notes[0].itemType='arbitrary';await assert.rejects(encodeBackup(s),/Invalid library item type/)
 })
+test('Kanvas geometry, outgoing edges and explicit removal round-trip in a full backup',async()=>{
+ const {canvasPlacement}=require('./generated/kanvas.js'),s=make(),[a,b,c]=s.workspace.notes
+ a.museumCanvas=canvasPlacement(140,-45,450,300,[b.id]);b.museumCanvas=canvasPlacement(-200,170);c.museumCanvas=null
+ const decoded=await decodeBackup(await encodeBackup(s)),notes=decoded.snapshot.workspace.notes
+ assert.deepEqual(notes[0].museumCanvas,a.museumCanvas);assert.deepEqual(notes[1].museumCanvas,b.museumCanvas);assert.equal(notes[2].museumCanvas,null)
+ a.museumCanvas.links=[a.id];await assert.rejects(encodeBackup(s),/Invalid Kanvas/)
+})

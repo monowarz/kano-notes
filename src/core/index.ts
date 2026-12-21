@@ -25,3 +25,5 @@ export {uuid} from './identity'
 export * from './idea-studio'
 
 export * from './collections'
+
+export * from "./kanvas"

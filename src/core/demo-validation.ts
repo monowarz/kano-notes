@@ -6,3 +6,5 @@ export {validateMuseumSource,validateMuseumPreview} from './museum-source'
 export {canonical} from './sync-records'
 
 export {validCollection,validSpaceEmoji} from './collections'
+
+export {validCanvas} from "./kanvas"

@@ -1,3 +1,4 @@
+import {validCanvas} from "./kanvas"
 import {validCollection,validSpaceEmoji} from './collections'
 import {validMemberships,validParent,validConnections} from './curation'
 import {type Snapshot,type Asset,MAX_MEDIA_BYTES} from './repository'
@@ -60,6 +61,7 @@ function validate(m:Manifest){
   need(n.museumPreview===undefined||n.deleted===true||validateMuseumPreview(n.museumPreview,n.museumSource),'Invalid source preview')
   need(n.museumTable===undefined||!n.deleted&&n.daily===null&&n.itemType!=='card'&&n.museumSource===undefined&&validateMuseumTable(n.museumTable),'Invalid museum table')
   need(validMemberships(n.museumSpaceIds)&&validConnections(n.museumConnections,n.id),'Invalid museum curation')
+  need(validCanvas(n.museumCanvas,n.id),'Invalid Kanvas placement')
   need(validCollection(n),'Invalid canonical collection')
   doc(n.document)
  }

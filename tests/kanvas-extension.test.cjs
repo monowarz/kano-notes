@@ -1,0 +1,12 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+const root=path.resolve(__dirname,'../extension/kanvas-new-tab')
+test('MV3 extension has a local new-tab override and no extra permissions',()=>{
+ const m=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'))
+ assert.equal(m.manifest_version,3);assert.equal(m.chrome_url_overrides.newtab,'newtab.html');assert.equal(m.permissions,undefined);assert.equal(m.host_permissions,undefined)
+ for(const p of [m.chrome_url_overrides.newtab,...Object.values(m.icons)])assert(fs.existsSync(path.join(root,p)))
+ const html=fs.readFileSync(path.join(root,'newtab.html'),'utf8')
+ assert.match(html,/<script src="newtab.js"><\/script>/)
+ assert(!/<script[^>]*src="https?:/.test(html))
+ let destination;vm.runInNewContext(fs.readFileSync(path.join(root,'newtab.js'),'utf8'),{location:{replace:url=>destination=url}})
+ assert.equal(destination,'https://kano.monowarz137.workers.dev/?surface=kanvas')
+})

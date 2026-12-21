@@ -1,4 +1,4 @@
-> **Current release: Kano 2.2.0.** Existing installations: follow [KANO-2.2-MUSEUM.md](KANO-2.2-MUSEUM.md) before deploying, including SQL migration 12 (and 11 if not already applied). The remaining document describes the earlier installation baseline.
+> **Current release: Kano 2.3.0.** Existing installations: follow [KANO-2.3-KANVAS.md](KANO-2.3-KANVAS.md) before deploying, including SQL migration 13 (and 11/12 if not already applied). The remaining document describes the earlier installation baseline.
 
 # Kano 2.0 — Idea Museum
 

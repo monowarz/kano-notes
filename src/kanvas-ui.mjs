@@ -1,0 +1,157 @@
+// Kanvas uses CSS transforms for the world and screen-space SVG connectors.
+// Pointer movement is transient; only completed mutations enter the durable queue.
+export function createKanvasUI({C,page,notes,active,title,type,preview,escape,icon,hydrate,thumbnails,patch,open,pick,create,reset,focus,blocked,companion,leave,notify,menu,disconnect,remove}){
+ let camera={x:0,y:0,z:1},started=false,selected=null,connecting=null,drag=null,pointers=new Map(),pinch=null,hand=false,rendered='',visible=false,raf=0,history=[],future=[];
+ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), placements=()=>notes().filter(n=>active(n)&&n.museumCanvas&&C.validCanvas(n.museumCanvas,n.id)), button=(name,label,act,extra='')=>'<button type="button" class="kv-tool" data-kv="'+act+'" title="'+escape(label)+'" aria-label="'+escape(label)+'" '+extra+'>'+icon(name)+'</button>';
+ page.innerHTML='<header class="kv-header"><div class="kv-heading">'+button('Menu','Open menu','menu')+'<div><h1>Kanvas</h1><span id="kv-count"></span></div></div><div class="kv-header-actions"><button class="secondary kv-open-app" data-kv="leave" aria-label="Open Kano" title="Open Kano"><span>Open Kano</span> '+icon('ArrowUpRight')+'</button>'+button('Ellipsis','Selected item actions','options','hidden')+button('Maximize2','Focus mode','focus')+'<button class="secondary kv-add" data-kv="pick" aria-label="Add items" title="Add items">'+icon('LibraryBig')+'<span>Add items</span></button><button class="primary kv-create" data-kv="create" aria-label="Create" title="Create">'+icon('Plus')+'<span>Create</span></button></div></header><div class="kv-viewport" tabindex="0" aria-label="Kanvas. Drag blank space to pan. Use arrow keys to move a selected card."><div class="kv-dots"></div><svg class="kv-edges" xmlns="http://www.w3.org/2000/svg" aria-label="Visual connections"></svg><div class="kv-world"></div><div class="kv-empty"><div class="kv-empty-mark"><span></span><span></span><span></span><i></i><b></b></div><h2>Make space for your ideas.</h2><p>Arrange your notes, references and thoughts. Connect what belongs together.</p><div><button class="primary" data-kv="pick">'+icon('LibraryBig')+' Add existing items</button><button class="secondary" data-kv="create">'+icon('Plus')+' Create something</button></div></div><div class="kv-connect-hint" hidden>Select another item to connect. <button data-kv="cancel-link">Cancel</button></div></div><footer class="kv-footer"><div id="kv-save"></div><div class="kv-dock" role="toolbar" aria-label="Canvas tools">'+button('MousePointer2','Select and move cards','select')+button('Hand','Grab canvas','hand')+button('Link2','Connect selected item','link')+'<span class="kv-sep"></span>'+button('Undo2','Undo canvas change','undo')+button('Redo2','Redo canvas change','redo')+'<span class="kv-sep"></span>'+button('Minus','Zoom out','out')+'<button class="kv-tool kv-percent" data-kv="fit" title="Fit all items" aria-label="Fit all items">100%</button>'+button('Plus','Zoom in','in')+button('ScanLine','Fit all items','fit')+'<span class="kv-sep"></span>'+button('Trash2','Reset Kanvas','reset')+'</div><div class="kv-key-hint">Drag to pan · Scroll to zoom</div></footer>';
+ hydrate(page);
+ const viewport=page.querySelector('.kv-viewport'),world=page.querySelector('.kv-world'),edges=page.querySelector('.kv-edges'),dots=page.querySelector('.kv-dots'),empty=page.querySelector('.kv-empty');
+ const nodeEls=new Map(),nodeRecords=new Map();
+ const viewPt=(x,y)=>{const r=viewport.getBoundingClientRect();return {x:x-r.left,y:y-r.top}};
+ const worldPt=(x,y)=>({x:(x-camera.x)/camera.z,y:(y-camera.y)/camera.z});
+ const locate=(i)=>notes().find(n=>n.id===i);
+ const geom=i=>drag?.id===i&&drag.next?drag.next:nodeRecords.get(i)?.museumCanvas;
+ const toScreen=p=>({x:p.x*camera.z+camera.x,y:p.y*camera.z+camera.y});
+ function path(a,b){
+  const ac={x:a.x+a.w/2,y:a.y+a.h/2},bc={x:b.x+b.w/2,y:b.y+b.h/2},dx=bc.x-ac.x,dy=bc.y-ac.y;
+  const horizontal=Math.abs(dx)/(a.w+b.w)>=Math.abs(dy)/(a.h+b.h);
+  const sign=horizontal?(dx>=0?1:-1):(dy>=0?1:-1);
+  const s=toScreen(horizontal?{x:ac.x+sign*a.w/2,y:ac.y}:{x:ac.x,y:ac.y+sign*a.h/2});
+  const t=toScreen(horizontal?{x:bc.x-sign*b.w/2,y:bc.y}:{x:bc.x,y:bc.y-sign*b.h/2});
+  const d=clamp(Math.hypot(t.x-s.x,t.y-s.y)*.42,30,220);
+  return horizontal?'M '+s.x+' '+s.y+' C '+(s.x+sign*d)+' '+s.y+' '+(t.x-sign*d)+' '+t.y+' '+t.x+' '+t.y:'M '+s.x+' '+s.y+' C '+s.x+' '+(s.y+sign*d)+' '+t.x+' '+(t.y-sign*d)+' '+t.x+' '+t.y;
+ }
+ function paint(){
+  raf=0;world.style.transform='translate('+camera.x+'px,'+camera.y+'px) scale('+camera.z+')';
+  const step=Math.max(15,24*camera.z);dots.style.backgroundSize=step+'px '+step+'px';dots.style.backgroundPosition=(camera.x%step)+'px '+(camera.y%step)+'px';
+  const paths=[],vw=viewport.clientWidth,vh=viewport.clientHeight;for(const [id,el] of nodeEls){const p=geom(id);if(!p)continue;const key=[p.x,p.y,p.w,p.h].join('|');if(el.dataset.geometry!==key){el.dataset.geometry=key;el.style.left=p.x+'px';el.style.top=p.y+'px';el.style.width=p.w+'px';el.style.height=p.h+'px'}const screen=toScreen(p);el.style.visibility=screen.x+p.w*camera.z<-220||screen.x>vw+220||screen.y+p.h*camera.z<-220||screen.y>vh+220?'hidden':'visible';el.classList.toggle('selected',id===selected);el.classList.toggle('link-source',id===connecting);el.setAttribute('aria-selected',String(id===selected));for(const target of p.links){if(!nodeEls.has(target))continue;const t=geom(target);if(!t)continue;const targetScreen=toScreen(t);if(Math.max(screen.x+p.w*camera.z,targetScreen.x+t.w*camera.z)<-240||Math.min(screen.x,targetScreen.x)>vw+240||Math.max(screen.y+p.h*camera.z,targetScreen.y+t.h*camera.z)<-240||Math.min(screen.y,targetScreen.y)>vh+240)continue;const d=path(p,t);paths.push('<path class="kv-edge" d="'+d+'"/><path class="kv-edge-hit" data-edge-from="'+escape(id)+'" data-edge-to="'+escape(target)+'" d="'+d+'"/>')}}
+  if(drag?.kind==='link'&&drag.point){const p=geom(drag.id);if(p){const s=toScreen({x:p.x+p.w,y:p.y+p.h/2});paths.push('<path class="kv-edge draft" d="M '+s.x+' '+s.y+' L '+drag.point.x+' '+drag.point.y+'"/>')}}
+  edges.innerHTML=paths.join('');
+  page.querySelector('.kv-percent').textContent=(camera.z<.1?(camera.z*100).toFixed(camera.z<.01?2:1):Math.round(camera.z*100))+'%';
+  page.querySelector('[data-kv=hand]').setAttribute('aria-pressed',String(hand));page.querySelector('[data-kv=select]').setAttribute('aria-pressed',String(!hand));
+  page.querySelector('[data-kv=link]').setAttribute('aria-pressed',String(!!connecting));page.querySelector('[data-kv=link]').disabled=!selected;page.querySelector('[data-kv=options]').hidden=!selected;
+  page.querySelector('[data-kv=undo]').disabled=!history.length;page.querySelector('[data-kv=redo]').disabled=!future.length;
+  page.querySelector('.kv-connect-hint').hidden=!connecting;viewport.classList.toggle('grab-mode',hand);viewport.classList.toggle('dragging',!!drag);
+ }
+ function frame(){if(!raf)raf=requestAnimationFrame(paint)}
+ function show(isVisible){
+  visible=isVisible;page.hidden=!visible;if(!visible){cancel();rendered='';return}
+  page.querySelector('.kv-open-app').hidden=!companion();
+  page.querySelector('[data-kv=menu]').hidden=companion();
+  const first=!started;if(first){camera={x:viewport.clientWidth/2,y:viewport.clientHeight/2,z:1};started=true;}
+  render();if(first&&placements().length)fit();
+ }
+ function render(){
+  if(!visible||drag||pinch)return;
+  const items=placements(),ids=new Set(items.map(n=>n.id));nodeRecords.clear();for(const n of items)nodeRecords.set(n.id,n);
+  if(!ids.has(selected))selected=null;if(!ids.has(connecting))connecting=null;
+  page.querySelector('#kv-count').textContent=items.length?items.length+' item'+(items.length===1?'':'s'):'';
+  empty.hidden=items.length>0;
+  const key=JSON.stringify(items.map(n=>[n.id,n.title,n.updated,n.museumCanvas]));
+  if(key!==rendered){
+   rendered=key;nodeEls.clear();
+   world.innerHTML=items.map(n=>{const t=type(n),p=preview(n),excerpt=String(n.plain||n.body||'').slice(0,400);return '<article class="kv-node" data-kv-id="'+escape(n.id)+'" tabindex="0" role="group" aria-label="'+escape(title(n))+'"><header class="kv-node-top"><span class="kv-kind kv-kind-'+t.key+'">'+icon(t.icon)+' '+escape(t.label)+'</span><button type="button" class="kv-node-button" data-kv="open" aria-label="Open '+escape(title(n))+'" title="Open item">'+icon('ArrowUpRight')+'</button></header><div class="kv-node-body">'+p+'<h3>'+escape(title(n))+'</h3>'+(excerpt?'<p>'+escape(excerpt)+'</p>':'')+'</div><button type="button" class="kv-port" data-kv="port" title="Drag or tap to connect" aria-label="Connect '+escape(title(n))+'">'+icon('Link2')+'</button><button type="button" class="kv-resize" data-kv="resize" aria-label="Resize '+escape(title(n))+'" title="Drag to resize"></button></article>'}).join('');
+   for(const el of world.querySelectorAll('.kv-node'))nodeEls.set(el.dataset.kvId,el);
+   hydrate(world);thumbnails(viewport);
+  }
+  paint();
+ }
+ function change(changes,record=true){
+  if(blocked())return false;
+  const before=[],after=[];
+  for(const [id,p] of changes){const n=locate(id);if(!n||!C.validCanvas(p,id))continue;const old=n.museumCanvas??null;if(JSON.stringify(old)===JSON.stringify(p))continue;before.push([id,structuredClone(old)]);after.push([id,structuredClone(p)])}
+  if(!after.length)return false;
+  if(!patch(after))return false;
+  if(record){history.push({before,after});if(history.length>40)history.shift();future=[]}
+  rendered='';render();return true
+ }
+ function traverse(undo){
+  const from=undo?history:future,to=undo?future:history,entry=from.at(-1);if(!entry)return;
+  const expect=undo?entry.after:entry.before;if(expect.some(([id,p])=>JSON.stringify(locate(id)?.museumCanvas??null)!==JSON.stringify(p))){from.pop();notify('Canvas changed elsewhere. This undo step is no longer available.');frame();return}
+  if(change(undo?entry.before:entry.after,false)){from.pop();to.push(entry);frame()}
+ }
+ function placement(n,index=0){
+  const middle=worldPt(viewport.clientWidth/2,viewport.clientHeight/2),w=300,h=220;
+  let x=middle.x-w/2+(index%3)*330,y=middle.y-h/2+Math.floor(index/3)*250;
+  const all=placements();for(let i=0;i<100&&all.some(k=>{const p=k.museumCanvas;return Math.abs(p.x-x)<w*.8&&Math.abs(p.y-y)<h*.8});i++){x+=45;y+=45}
+  return C.canvasPlacement(x,y,w,h,[])
+ }
+ function add(ids){const newItems=ids.map(locate).filter(n=>n&&active(n)&&!n.museumCanvas);if(change(newItems.map((n,i)=>[n.id,placement(n,i)]))){selected=newItems[0]?.id||selected;frame();notify(newItems.length+' added to Kanvas')}}
+ function fit(){
+  const ps=placements().map(n=>n.museumCanvas);if(!ps.length){camera={x:viewport.clientWidth/2,y:viewport.clientHeight/2,z:1};frame();return}
+  const x=Math.min(...ps.map(p=>p.x)),y=Math.min(...ps.map(p=>p.y)),r=Math.max(...ps.map(p=>p.x+p.w)),b=Math.max(...ps.map(p=>p.y+p.h));
+  const z=clamp(Math.min((viewport.clientWidth-80)/(r-x),(viewport.clientHeight-80)/(b-y)),.0001,1.5);
+  camera={x:(viewport.clientWidth-(r-x)*z)/2-x*z,y:(viewport.clientHeight-(b-y)*z)/2-y*z,z};frame()
+ }
+ function zoom(f,at={x:viewport.clientWidth/2,y:viewport.clientHeight/2}){const w=worldPt(at.x,at.y),z=clamp(camera.z*f,Math.min(.005,camera.z),3);camera={x:at.x-w.x*z,y:at.y-w.y*z,z};frame()}
+ function connect(a,b){if(!a||!b||a===b||!nodeEls.has(a)||!nodeEls.has(b))return false;const p=geom(a);if(p.links.includes(b)){notify('Already connected');return true}if(p.links.length>=C.CANVAS_LINK_LIMIT){notify('Connection limit reached');return false}return change([[a,{...p,links:[...p.links,b]}]])}
+ function removeItem(id){const p=geom(id);if(!p)return;const changes=[[id,null]];for(const n of notes().filter(n=>!n.deleted&&n.museumCanvas))if(n.id!==id&&n.museumCanvas.links.includes(id))changes.push([n.id,{...n.museumCanvas,links:n.museumCanvas.links.filter(k=>k!==id)}]);change(changes);selected=null;connecting=null;frame()}
+ function resetAll(){const affected=notes().filter(n=>!n.deleted&&n.museumCanvas);if(affected.length&&change(affected.map(n=>[n.id,null]))){selected=connecting=null;fit();notify('Kanvas cleared. Original items are safe.')} }
+ function cancel(){drag=null;pinch=null;pointers.clear();connecting=null;frame()}
+ function itemMenu(id){
+  if(!id||!geom(id))return;
+  const p=geom(id),links=[];
+  for(const target of p.links)if(locate(target)&&!locate(target).deleted)links.push({from:id,to:target,label:title(locate(target))});
+  for(const n of placements())if(n.museumCanvas.links.includes(id))links.push({from:n.id,to:id,label:title(n)});
+  remove(id,()=>removeItem(id),()=>openSelected(id),{placement:p,links,resize:(w,h)=>change([[id,C.canvasPlacement(p.x,p.y,w,h,p.links)]]),unlink:(a,b)=>{const x=geom(a);if(x)change([[a,{...x,links:x.links.filter(k=>k!==b)}]])}})
+ }
+ function openSelected(id){if(id&&locate(id)){connecting=null;open(id)}}
+ page.addEventListener('click',e=>{
+  const b=e.target.closest('[data-kv]');if(!b)return;const act=b.dataset.kv,id=b.closest('[data-kv-id]')?.dataset.kvId;
+  if(['resize','port'].includes(act))return;
+  switch(act){case'menu':menu();break;case'leave':leave();break;case'pick':pick();break;case'create':create();break;case'focus':focus();break;case'open':openSelected(id);break;case'options':itemMenu(selected);break;case'hand':hand=!hand;frame();break;case'select':hand=false;frame();break;case'link':connecting=connecting?null:selected;frame();break;case'cancel-link':connecting=null;frame();break;case'undo':traverse(true);break;case'redo':traverse(false);break;case'out':zoom(1/1.25);break;case'in':zoom(1.25);break;case'fit':fit();break;case'reset':reset(resetAll);break}
+ });
+ viewport.addEventListener('wheel',e=>{if(e.target.closest('.kv-empty'))return;e.preventDefault();if(e.shiftKey&&!e.ctrlKey){camera.x-=e.deltaY;frame()}else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&!e.ctrlKey){camera.x-=e.deltaX;camera.y-=e.deltaY;frame()}else zoom(Math.exp(-clamp(e.deltaY,-100,100)*.003),viewPt(e.clientX,e.clientY))},{passive:false});
+ viewport.addEventListener('pointerdown',e=>{
+  if(e.button!==0&&e.button!==1||e.target.closest('.kv-empty,.kv-connect-hint,[data-kv=open]'))return;
+  const edge=e.target.closest('[data-edge-from]');
+  const pos=viewPt(e.clientX,e.clientY);pointers.set(e.pointerId,pos);viewport.setPointerCapture(e.pointerId);
+  if(pointers.size===2){const [a,b]=[...pointers.values()];drag=null;const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};pinch={distance:Math.hypot(a.x-b.x,a.y-b.y)||1,z:camera.z,world:worldPt(mid.x,mid.y)};frame();return}
+  if(pointers.size>2)return;
+  if(edge&&!hand){drag={kind:'edge',a:edge.dataset.edgeFrom,b:edge.dataset.edgeTo,start:pos,origin:{...camera},moved:false};e.preventDefault();return}
+  const id=e.target.closest('[data-kv-id]')?.dataset.kvId;
+  const kind=e.target.closest('[data-kv]')?.dataset.kv;
+  if(id&&connecting&&id!==connecting&&kind!=='port'){connect(connecting,id);connecting=null;selected=id;frame();return}
+  if(hand||!id||e.button===1){selected=null;drag={kind:'pan',start:pos,origin:{...camera}}}
+  else if(!blocked()){
+   selected=id;
+   if(kind==='port'){connecting=id;drag={kind:'link',id,start:pos,point:pos}}
+   else drag={kind:kind==='resize'?'resize':'move',id,start:pos,origin:{...geom(id)}}
+  }
+  frame();e.preventDefault()
+ });
+ viewport.addEventListener('pointermove',e=>{
+  if(!pointers.has(e.pointerId))return;const p=viewPt(e.clientX,e.clientY);pointers.set(e.pointerId,p);
+  if(pinch&&pointers.size>=2){const [a,b]=[...pointers.values()],z=clamp(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.distance,Math.min(.005,pinch.z),3);camera={z,x:(a.x+b.x)/2-pinch.world.x*z,y:(a.y+b.y)/2-pinch.world.y*z};frame();return}
+  if(!drag||pinch)return;const dx=p.x-drag.start.x,dy=p.y-drag.start.y;
+  if(drag.kind==='pan'||drag.kind==='edge'){if(drag.kind==='pan'||Math.hypot(dx,dy)>7||drag.moved){drag.moved=true;camera.x=drag.origin.x+dx;camera.y=drag.origin.y+dy}}
+  else if(drag.kind==='link')drag.point=p;
+  else{const o=drag.origin;drag.next=C.canvasPlacement(o.x+(drag.kind==='move'?dx/camera.z:0),o.y+(drag.kind==='move'?dy/camera.z:0),o.w+(drag.kind==='resize'?dx/camera.z:0),o.h+(drag.kind==='resize'?dy/camera.z:0),o.links)}
+  frame()
+ });
+ function end(e,aborted=false){
+  if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);
+  if(pinch){if(!pointers.size)pinch=null;frame();return}
+  const d=drag;drag=null;if(d&&!aborted){
+   if(d.next)change([[d.id,d.next]]);
+   if(d.kind==='edge'&&!d.moved)disconnect(d.a,d.b,()=>{const p=geom(d.a);if(p)change([[d.a,{...p,links:p.links.filter(k=>k!==d.b)}]])});
+   if(d.kind==='link'){const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-kv-id]')?.dataset.kvId;if(target&&target!==d.id){connect(d.id,target);connecting=null}}
+  }else if(aborted)connecting=null;
+  frame()
+ }
+ viewport.addEventListener('pointerup',e=>end(e));viewport.addEventListener('pointercancel',e=>end(e,true));viewport.addEventListener('lostpointercapture',e=>end(e,true));
+ viewport.addEventListener('dblclick',e=>{const id=e.target.closest('[data-kv-id]')?.dataset.kvId;if(id&&!e.target.closest('button'))openSelected(id)});
+ viewport.addEventListener('contextmenu',e=>{e.preventDefault();const id=e.target.closest('[data-kv-id]')?.dataset.kvId;if(id){selected=id;frame();itemMenu(id)}else create()});
+ viewport.addEventListener('keydown',e=>{
+  if(e.target.closest('button'))return;
+  const id=e.target.closest('[data-kv-id]')?.dataset.kvId;if(id)selected=id;
+  if(e.key==='Escape'){cancel();return}if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){e.preventDefault();itemMenu(selected);return}
+  if(e.key==='Enter'&&selected){e.preventDefault();if(connecting&&selected!==connecting){connect(connecting,selected);connecting=null;frame()}else openSelected(selected);return}
+  if(e.key==='Delete'&&selected){e.preventDefault();removeItem(selected);return}
+  if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();traverse(e.key.toLowerCase()==='z'&&!e.shiftKey);return}
+  const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(delta){e.preventDefault();const p=selected&&geom(selected);if(p)change([[selected,C.canvasPlacement(p.x+delta[0]*(e.shiftKey?40:10),p.y+delta[1]*(e.shiftKey?40:10),p.w,p.h,p.links)]]);else{camera.x-=delta[0]*50;camera.y-=delta[1]*50;frame()}}
+ });
+ let size=null;new ResizeObserver(()=>{if(!visible)return;const next={w:viewport.clientWidth,h:viewport.clientHeight};if(size?.w&&next.w&&Math.abs(next.w-size.w)>80&&!drag&&!pinch)fit();else frame();size=next}).observe(viewport);
+ return {show,render,add,placement,fit,interacting:()=>!!drag||!!pinch,clearHistory:()=>{history=[];future=[];selected=connecting=null;rendered='';started=false;cancel()}}
+}
