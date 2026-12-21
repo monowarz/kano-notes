@@ -7,6 +7,7 @@ const check=(label,value)=>{assert(value,label);console.log('PASS',label)};
  const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});let errors=[];
  try{
  const c=await browser.newContext({viewport:{width:1440,height:900}}),p=await c.newPage();
+ if(process.env.KANO_CPU_THROTTLE){const session=await c.newCDPSession(p);await session.send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.KANO_CPU_THROTTLE)})}
  p.on('pageerror',e=>{errors.push(e.message);console.log('PAGEERROR',e.message)});
  const b=(name)=>p.getByRole('button',{name,exact:true}),card=(name)=>p.locator('.note-card').filter({hasText:name});
  await p.goto(url);await b('Skip tour').click();await p.locator('.note-card').first().waitFor();
@@ -45,7 +46,24 @@ const check=(label,value)=>{assert(value,label);console.log('PASS',label)};
  for(const width of [360,390,430,768,1024,1440,1920]){
  await p.setViewportSize({width,height:width<500?844:900});await p.waitForTimeout(100);check('no horizontal overflow '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('#collection').scrollWidth<=document.querySelector('#collection').clientWidth+1));if(width===390)await p.screenshot({path:'/tmp/kano19-mobile.png'});
  }
- await p.setViewportSize({width:390,height:844});await p.locator('#note-list').evaluate(el=>el.scrollTop=el.scrollHeight);await p.waitForTimeout(100);const last=p.locator('.note-card').last();await last.scrollIntoViewIfNeeded();const offset=await p.locator('#note-list').evaluate(el=>el.scrollTop);await last.click();await b('Back to notes').click();await p.locator('#collection').waitFor({state:'visible'});await p.waitForTimeout(120);check('mobile gallery return restores scroll position',offset>0&&Math.abs(await p.locator('#note-list').evaluate(el=>el.scrollTop)-offset)<8);
+ await p.setViewportSize({width:390,height:844});
+ // Resize must settle masonry before measuring the initial scroll position.
+ const scrollMetrics=()=>p.locator('#note-list').evaluate(el=>({y:el.scrollTop,max:el.scrollHeight-el.clientHeight,tucked:document.querySelector('#app').classList.contains('facets-tucked')}));
+ const settled=()=>p.evaluate(async()=>{let prev='',stable=0;for(let i=0;i<120;i++){await new Promise(requestAnimationFrame);const l=document.querySelector('#note-list'),f=document.querySelector('#library-facets'),a=document.querySelector('#app');const sig=[l.clientWidth,l.clientHeight,l.scrollHeight,l.scrollTop,f.getBoundingClientRect().height].join(',');stable=sig===prev&&!a.classList.contains('gallery-restoring')?stable+1:0;if(stable>=4)return;prev=sig}throw Error('Gallery layout did not settle')});
+ await settled();await p.locator('#note-list').evaluate(el=>el.scrollTop=el.scrollHeight);await settled();
+ const last=p.locator('.note-card').last();await last.scrollIntoViewIfNeeded();await settled();const before=await scrollMetrics(),offset=before.y;
+ check('mobile fixture has a real scrolled gallery',offset>0);
+ await last.click();await b('Back to notes').click();await p.locator('#collection').waitFor({state:'visible'});await p.waitForTimeout(120);
+ const restored=await scrollMetrics();
+ check('mobile gallery return restores scroll position',offset>0&&Math.abs(restored.y-offset)<8);
+ check('mobile gallery return preserves filter bar posture',restored.tucked===before.tucked);
+ await settled();check('mobile gallery offset survives delayed layout',Math.abs((await scrollMetrics()).y-offset)<8);
+ // The same offset and facet posture must survive browser history as well.
+ await p.goForward();await p.locator('.app.museum-reader').waitFor();await p.goBack();await p.locator('#collection').waitFor({state:'visible'});await settled();
+ const historyRestored=await scrollMetrics();check('mobile browser history restores gallery scroll and facets',Math.abs(historyRestored.y-offset)<8&&historyRestored.tucked===before.tucked);
+ // A real user scroll following restoration must still reveal the filters.
+ await p.locator('#note-list').evaluate(el=>el.scrollTop=0);await settled();check('mobile scroll up restores visible filters',(await scrollMetrics()).y===0&&!(await scrollMetrics()).tucked);
+ 
  await c.close();
  const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const m=await mobile.newPage();m.on('pageerror',e=>errors.push(e.message));
  await m.goto(url);await m.getByRole('button',{name:'Skip tour'}).click();await m.locator('.mobile-capture').tap();check('mobile FAB offers unified creation',await m.getByRole('button',{name:'Save a link',exact:true}).isVisible());

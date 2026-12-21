@@ -1,0 +1,257 @@
+Kano 2.3.1 mobile gallery hotfix verification
+
+TypeScript check: passed
+Local production build: passed (public backend not configured)
+Artifact check: 21 canonical hash-verified assets passed
+Lockfile check: 70 installed package manifests match
+Unit tests: 171 passed, 0 failed
+
+The previously failing scroll assertion was retained without increasing its 8px tolerance. The fixture now waits for actual masonry layout stability before measuring its offset. All tests below exited 0.
+
+=== museum ===
+PASS museum first on fresh desktop
+PASS card opens an independent reader
+PASS original item identities preserved
+PASS scoped search finds only matching card
+PASS right click opens item menu without opening reader
+PASS keyboard moves focus in context menu
+PASS browser back preserves query and item identity
+PASS legacy items remain in Library until classified
+PASS new K-note stays out of Library
+PASS targeted context action affects only selected card
+PASS restore keeps canonical item ID
+PASS unified creation supports documents, cards, links and tables
+PASS link facet isolates sources
+PASS nested Space uses canonical item instead of a duplicate
+PASS same source ID in Library
+PASS global search labels K-notes origin
+PASS K-note has no type badge or persistent action menu
+PASS local search excludes library
+PASS panel resize keyboard control
+PASS K-note can appear in space without changing home
+PASS K-note still excluded from Library
+PASS canonical move immediately removes from K-notes
+PASS canonical move back immediately removes from Library
+PASS folder and emoji shown for nested space
+PASS blank collection context menu offers both homes and subspace
+PASS no horizontal overflow 360
+PASS no horizontal overflow 390
+PASS no horizontal overflow 430
+PASS no horizontal overflow 768
+PASS no horizontal overflow 1024
+PASS no horizontal overflow 1440
+PASS no horizontal overflow 1920
+PASS mobile fixture has a real scrolled gallery
+PASS mobile gallery return restores scroll position
+PASS mobile gallery return preserves filter bar posture
+PASS mobile gallery offset survives delayed layout
+PASS mobile browser history restores gallery scroll and facets
+PASS mobile scroll up restores visible filters
+PASS mobile FAB offers unified creation
+PASS mobile hold opens app actions
+PASS selection remains available as explicit action
+PASS no JS exceptions
+
+=== throttle ===
+PASS museum first on fresh desktop
+PASS card opens an independent reader
+PASS original item identities preserved
+PASS scoped search finds only matching card
+PASS right click opens item menu without opening reader
+PASS keyboard moves focus in context menu
+PASS browser back preserves query and item identity
+PASS legacy items remain in Library until classified
+PASS new K-note stays out of Library
+PASS targeted context action affects only selected card
+PASS restore keeps canonical item ID
+PASS unified creation supports documents, cards, links and tables
+PASS link facet isolates sources
+PASS nested Space uses canonical item instead of a duplicate
+PASS same source ID in Library
+PASS global search labels K-notes origin
+PASS K-note has no type badge or persistent action menu
+PASS local search excludes library
+PASS panel resize keyboard control
+PASS K-note can appear in space without changing home
+PASS K-note still excluded from Library
+PASS canonical move immediately removes from K-notes
+PASS canonical move back immediately removes from Library
+PASS folder and emoji shown for nested space
+PASS blank collection context menu offers both homes and subspace
+PASS no horizontal overflow 360
+PASS no horizontal overflow 390
+PASS no horizontal overflow 430
+PASS no horizontal overflow 768
+PASS no horizontal overflow 1024
+PASS no horizontal overflow 1440
+PASS no horizontal overflow 1920
+PASS mobile fixture has a real scrolled gallery
+PASS mobile gallery return restores scroll position
+PASS mobile gallery return preserves filter bar posture
+PASS mobile gallery offset survives delayed layout
+PASS mobile browser history restores gallery scroll and facets
+PASS mobile scroll up restores visible filters
+PASS mobile FAB offers unified creation
+PASS mobile hold opens app actions
+PASS selection remains available as explicit action
+PASS no JS exceptions
+
+=== polish ===
+PASS guide is non-modal and points to real workspace
+PASS guide action changes real collection
+PASS pausing guide makes no demo notes
+PASS resume keeps last step
+PASS verified real title rendered
+PASS refresh failure keeps title and thumbnail
+PASS YouTube gallery retains thumbnail independently of status
+PASS title and thumbnail URL persist after reload
+PASS portfolio Open Graph title and cover
+PASS connections open compact drawer
+PASS new connection immediately visible
+PASS undo connection without leaving drawer
+PASS connection traversal opens actual source
+PASS trail returns to prior source
+PASS masonry packed into different row starts
+PASS masonry no overlap or horizontal overflow 320
+PASS masonry no overlap or horizontal overflow 390
+PASS masonry no overlap or horizontal overflow 768
+PASS masonry no overlap or horizontal overflow 1024
+PASS masonry no overlap or horizontal overflow 1440
+PASS masonry no overlap or horizontal overflow 1920
+PASS no uncaught browser errors
+MUSEUM POLISH CHECKS PASSED
+
+=== kanvas ===
+PASS Kanvas directly below K-notes
+PASS empty state is explicit
+PASS three new cards placed
+PASS pointer move updates geometry
+PASS resize changes width and height
+PASS multiple visual links
+PASS undo edge
+PASS redo edge
+PASS focus hides sidebar
+PASS reload restores placements and edges
+PASS K-note can be referenced
+PASS K-note not in Library
+PASS companion opens live Kanvas without sidebar
+PASS same-account new tab uses the existing local board
+PASS mobile no document overflow
+PASS mobile heading and controls do not collide
+PASS reset removes only placements
+PASS undo reset restores canvas
+PASS offline companion reload restores all placements
+PASS canvas changes apply offline
+PASS all original Library cards remain
+PASS original K-note remains
+PASS no uncaught errors
+
+=== finalization ===
+PASS initial card batch bounded at 80
+PASS offscreen remote previews are not requested eagerly
+PASS scroll loads further thumbnails
+PASS full content searchable beyond bounded excerpt
+PASS each card preview stays within 480 characters
+PASS keyboard context menu opens
+PASS Escape restores card focus
+PASS skip link targets visible gallery
+PASS gallery stays in viewport at 320
+PASS gallery stays in viewport at 360
+PASS gallery stays in viewport at 390
+PASS gallery stays in viewport at 430
+PASS gallery stays in viewport at 768
+PASS gallery stays in viewport at 1024
+PASS gallery stays in viewport at 1440
+PASS gallery stays in viewport at 1920
+PASS mobile preview omits persistent ellipsis
+PASS skip link targets visible reader
+PASS edited content survives refresh and is indexed
+PASS no uncaught browser exceptions
+
+=== pwa ===
+PASS existing Phase 2 note migrated at the same origin
+PASS manifest has relative scope and standalone icons
+PASS service worker controls nested hosted path
+PASS install settings reflect verified offline cache
+PASS explicit cache repair restores missing offline asset
+PASS cold offline navigation loads real note and both media assets
+PASS offline tag color persists
+PASS cold offline startup makes no requests to server
+PASS offline edit durable after reload
+PASS complete backup downloads while offline
+PASS corrupt backup rejected before replacement
+PASS restore requires explicit confirmation
+PASS restored workspace includes note, original media and tag
+PASS undo last restore returns replaced state
+PASS cleanup does not remove referenced images
+PASS new release waits without replacing active app
+PASS explicit update preserves notes and media
+PASS previous fingerprinted chunk remains available to an older tab
+PASS integrity-mismatched deployment never becomes ready to apply
+PASS old active release remains available after failed update
+PASS no uncaught page errors
+PASS mobile-width separate context restores portable backup and both images
+PASS mobile restore layout fits viewport
+PWA CHECKS PASSED: 23
+
+=== browser ===
+PASS welcome philosophy present
+PASS tour formatting interactive
+PASS tour Inbox-to-Space interactive
+PASS existing notes open read-only
+PASS legacy task lists migrate to structured task items
+PASS read-mode checklist can be checked
+PASS read-mode checklist can be unchecked repeatedly
+PASS heading Enter returns to paragraph
+PASS inline mark reset after Enter
+PASS bullet item continues
+PASS empty bullet exits list
+PASS numbered list continues
+PASS empty number exits list
+PASS checklist continues
+PASS empty checklist exits
+PASS quote Enter exits quote
+PASS code Enter exits code
+PASS editor undo preserves previous paragraph
+PASS editor redo restores text
+PASS keyboard undo
+PASS keyboard redo
+PASS undo history survives read/edit toggle
+PASS tags commit and colors
+PASS PNG inserted as local structured media
+PASS image resize preserves transparency and blob URL
+PASS GIF attachment available
+PASS GIF play control
+PASS GIF pause control
+PASS stored image download real file
+PASS remove image
+PASS undo restores removed GIF
+PASS spoofed media rejected
+PASS reload preserves document, tags and assets
+PASS media stored separately as IndexedDB blobs
+PASS Markdown export includes visible formatting and explicit media placeholders
+PASS local checkpoint recovery visible
+PASS Info opens structured heading outline
+PASS collapsed brand remains
+PASS dark theme retained
+PASS local storage shows actual image count
+PASS plain text import works
+PASS Markdown import retains structured heading and task
+PASS restore local checkpoint actually restores previous document
+PASS archive undo restores selected note
+PASS no uncaught desktop errors
+PASS multi-tab conflict never reports saved
+PASS Phase 1 workspace migration preserves formatted title and tasks
+PASS mobile library branding
+PASS mobile reader without branding
+PASS mobile bottom formatting dock
+PASS mobile viewport no horizontal page overflow
+PASS mobile title accepts durable edits
+PASS mobile Info control works
+PASS mobile preview width buttons resize actual app
+BROWSER CHECKS PASSED: 54
+
+=== standalone ===
+PASS standalone file:// loads, saves, identifies preview mode and downloads valid .kano while entirely offline
+
+Scope: local Chromium (including 4x CPU slowdown in museum shell), existing lock-matched dependencies, no live accounts or deployment. The entire GitHub workflow, fresh npm registry installation, real-device Safari, and production cloud synchronization were not rerun in this environment. Workflow and SQL remain unchanged.

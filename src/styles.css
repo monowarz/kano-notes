@@ -1655,3 +1655,7 @@ dialog:has(.table-picker){width:min(790px,calc(100vw - 24px))}.template-grid{dis
 }
 @media(max-width:420px){.kv-header-actions>.kv-create span{display:none}.kv-header-actions>.kv-create{min-width:42px}.kv-header-actions>.kv-open-app{min-width:38px}}
 @media(max-width:340px){.kv-header-actions{gap:2px}.kv-header .kv-tool{min-width:32px;width:32px}.kv-header-actions>.primary,.kv-header-actions>.secondary{min-width:36px;padding:7px}}
+
+/* Route restoration is atomic: no animated header resize or scroll anchoring. */
+.app.gallery-restoring .library-facets{transition:none!important}
+.app.gallery-restoring .note-scroll{overflow-anchor:none;scroll-behavior:auto!important}
