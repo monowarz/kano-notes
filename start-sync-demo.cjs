@@ -180,7 +180,7 @@ function createDemoServer({port=8001,confirmEmail=false,betaLimits={}}={}){
        }
       }
       const oldCuration=staged.get(e.key)?.entry.payload
-      const fields=e.kind==='note'?['museumSpaceIds','museumConnections','museumTable','museumCollection','museumCanvas']:e.kind==='space'?['museumParent','museumEmoji']:[]
+      const fields=e.kind==='note'?['museumSpaceIds','museumConnections','museumTable','museumCollection','museumCanvas','museumColor','museumCanvasText','museumSession']:e.kind==='space'?['museumParent','museumEmoji']:[]
       for(const f of fields){if(e.payload.deleted===true)delete e.payload[f];else if(!Object.hasOwn(e.payload,f)&&oldCuration&&Object.hasOwn(oldCuration,f))e.payload[f]=oldCuration[f]}
       if(e.kind==='note'&&(!validMemberships(e.payload.museumSpaceIds)||!validConnections(e.payload.museumConnections,e.payload.id))||e.kind==='space'&&!validParent(e.payload.museumParent,e.payload.id))return response(res,400,{message:'Invalid museum curation'})
       if(e.kind==='note'&&Object.hasOwn(e.payload,'museumTable')&&(e.payload.daily!==null||e.payload.itemType==='card'||e.payload.museumSource!==undefined||!validateMuseumTable(e.payload.museumTable)))return response(res,400,{message:'Invalid museum table'})

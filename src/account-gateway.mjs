@@ -34,7 +34,7 @@ async function compressPhoto(file){
   return blob
  }finally{URL.revokeObjectURL(url)}
 }
-function theme(){document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+function theme(){let t;try{t=localStorage.getItem('kano-last-theme')}catch{};document.documentElement.dataset.theme=t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
 export async function mountAccountGateway(config,mount){
  theme()
  const directory=new AccountDirectory(),root=document.createElement('main')

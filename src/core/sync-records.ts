@@ -32,7 +32,7 @@ export function canonical(value:unknown):string{
 export const equal=(a:unknown,b:unknown)=>canonical(a)===canonical(b)
 export const digest=async(blob:Blob|Uint8Array<ArrayBuffer>)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',blob instanceof Blob?await blob.arrayBuffer():blob)),x=>x.toString(16).padStart(2,'0')).join('')
 const keyOf=(kind:SyncEntry['kind'],key:string)=>kind+':'+key
-const noteFields=['id','title','body','document','plain','created','updated','space','tags','favorite','archived','trashed','daily','deleted','itemType','museumSource','museumPreview','museumSpaceIds','museumConnections','museumTable','museumCollection','museumCanvas'] as const
+const noteFields=['id','title','body','document','plain','created','updated','space','tags','favorite','archived','trashed','daily','deleted','itemType','museumSource','museumPreview','museumSpaceIds','museumConnections','museumTable','museumCollection','museumCanvas','museumColor','museumCanvasText','museumSession'] as const
 function cleanNote(raw:NoteRecord):NoteRecord{
  const n={} as NoteRecord;for(const field of noteFields)if(raw[field]!==undefined)(n as Record<string,unknown>)[field]=raw[field]
  if(n.deleted===true)return {id:n.id,created:n.created,updated:n.updated,title:"",body:"",plain:"",document:emptyDocument(),space:"inbox",tags:[],favorite:false,archived:false,trashed:true,daily:null,deleted:true}
@@ -115,7 +115,7 @@ export async function localEntries(snapshot:Snapshot,cache=new DescriptorCache()
  const result=[...mapEntries(records).values()];validateLibrary(result);return result
 }
 type MergeResult={entries:SyncEntry[];conflicts:number;metadataConflicts:number}
-const groups=[['title','body','document','plain'],['space'],['tags'],['favorite'],['archived','trashed'],['daily'],['itemType'],['museumSource'],['museumPreview'],['museumSpaceIds'],['museumConnections'],['museumTable'],['museumCollection']] as const
+const groups=[['title','body','document','plain'],['space'],['tags'],['favorite'],['archived','trashed'],['daily'],['itemType'],['museumSource'],['museumPreview'],['museumSpaceIds'],['museumConnections'],['museumTable'],['museumCollection'],['museumColor'],['museumCanvasText'],['museumSession']] as const
 const groupValue=(n:NoteRecord|undefined,group:readonly string[])=>n?group.map(k=>n[k]):undefined
 function mergeTags(b:string[],l:string[],r:string[]){
  const old=new Set(b.map(tagKey)),left=new Map(l.map(x=>[tagKey(x),x])),right=new Map(r.map(x=>[tagKey(x),x]))
@@ -129,6 +129,7 @@ export async function mergeEntries(base:SyncEntry[],local:SyncEntry[],remote:Syn
  for(const [key,left] of l){
   const before=b.get(key),right=r.get(key)
   if(left.kind==="note"&&!left.payload.deleted&&left.payload.museumCanvas===undefined&&right?.kind==="note"&&right.payload.museumCanvas!==undefined)left.payload.museumCanvas=right.payload.museumCanvas
+  if(left.kind==='note'&&!left.payload.deleted&&right?.kind==='note')for(const field of ['museumColor','museumCanvasText','museumSession'] as const)if(left.payload[field]===undefined&&right.payload[field]!==undefined)Object.assign(left.payload,{[field]:right.payload[field]})
   // A permanent deletion dominates stale or concurrent edits on all devices.
   if(right&&(right.kind==="note"||right.kind==="space")&&right.payload.deleted===true)continue
   if((left.kind==="note"||left.kind==="space")&&left.payload.deleted===true){out.set(key,left);continue}

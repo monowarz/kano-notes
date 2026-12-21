@@ -4,4 +4,5 @@ Object.assign(ICONS,{
  "Hand":[["path",{"d":"M7 11V5a2 2 0 0 1 4 0v5-7a2 2 0 0 1 4 0v7-5a2 2 0 0 1 4 0v8l1-1a2 2 0 0 1 3 2l-3 5a6 6 0 0 1-5 3h-3a6 6 0 0 1-5-3l-4-6a2 2 0 0 1 3-2l1 1Z"}]],
  "Minus":[["path",{"d":"M5 12h14"}]]
 });
+Object.assign(ICONS,{Museum:[["path",{d:"M3 9h18L12 3 3 9ZM4 21h16M6 11v7m6-7v7m6-7v7M3 19h18"}]],GridNine:Array.from({length:9},(_,i)=>["rect",{x:3+i%3*7,y:3+Math.floor(i/3)*7,width:4,height:4,rx:1}]),Type:[["path",{d:"M4 6V4h16v2M12 4v16M8 20h8"}]],Save:[["path",{d:"M5 3h12l4 4v14H3V3h2Zm2 0v7h10V3M7 21v-7h10v7"}]]});
 export { ICONS };

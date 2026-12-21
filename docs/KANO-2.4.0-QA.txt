@@ -1,0 +1,171 @@
+Kano 2.4.0 workspace update validation
+====================================
+The final candidate passed TypeScript checking, production build, static asset
+integrity validation, 172 unit cases, and the focused Kanvas browser suite.
+The latter exercised named Kanvas-only items, drag and resize, visual edges,
+undo/redo, saved session restore, reload, K-note references, isolated global
+Library, copying without deleting the original, companion layout, offline
+reopening, new-tab Google search visibility, context menu, freeform text,
+one-click source redirects and clipboard image insertion.
+
+The 1,000-placement / 999-edge and actual Chromium touch pinch suite passed.
+Museum shell responsive tests passed at 360, 390, 430, 768, 1024, 1440 and 1920px
+on the preceding candidate, including gallery scroll restoration. Museum
+source-intelligence and polish passed after fixing duplicate action labels in
+the new empty-state guide. The prior comprehensive verification passed the
+standalone, browser editor, PWA, hosting, account, refinement, museum
+foundation, museum shell, five-account museum shell, legacy museum library
+and source suites before identifying the empty-guide label issue. The
+corrected source-intelligence and museum-polish suites passed when rerun.
+
+Additional earlier-candidate regression runs passed museum library, museum
+sources, museum curation, museum tables, idea studio, public beta and transfer.
+The actual production Supabase project, Cloudflare Worker and installed
+Chrome extension were not changed or tested here. Run migration 14 before
+deploying. The existing GitHub workflow must still pass all gates on the
+actual committed source; no tests were disabled.
+
+Decisions: sessions retain item identities and layout, not immutable copies
+of contents or colors; GIF thumbnails are still posters. Browser-owned
+startup frames and address-bar focus are not under page control.
+
+=== k24deliverkanvas.log ===
+PASS Kanvas directly below K-notes
+PASS empty state is explicit
+PASS three new cards placed
+PASS fit publishes camera and hit targets atomically
+PASS pointer move updates geometry
+PASS pointer move uses the correct zoom-adjusted delta
+PASS resize changes width and height
+PASS resize uses the correct zoom-adjusted delta
+PASS multiple visual links
+PASS undo edge
+PASS redo edge
+PASS session visible in K-Library
+PASS saved session restores three items and two connections
+PASS focus hides sidebar
+PASS reload restores placements and edges
+PASS K-note can be referenced
+PASS K-note not in Library
+PASS companion opens live Kanvas without sidebar
+PASS new-tab Google search is present and focus mode hidden
+PASS same-account new tab uses the existing local board
+PASS mobile no document overflow
+PASS mobile heading and controls do not collide
+PASS reset removes only placements
+PASS undo reset restores canvas
+PASS offline companion reload restores all placements
+PASS canvas changes apply offline
+PASS Kanvas cards do not crowd Library
+PASS all three original canvas cards remain in K-Library
+PASS copy retains K-Library original
+PASS copy creates one global Library card
+PASS original K-note remains
+PASS blank canvas menu offers adding existing items
+PASS freeform text is placed directly
+PASS link capsule redirects without reader
+PASS image clipboard paste creates canvas-only media
+PASS no uncaught errors
+
+=== k24deliverunit.log ===
+ℹ tests 172
+ℹ pass 172
+ℹ fail 0
+
+=== k24latestscale.log ===
+PASS 1,000 placements and 999 edges fit inside board
+PASS two-finger touch pinch zoom
+PASS bounded browser layout and no runtime errors
+
+=== k24finalsource.log ===
+PASS offline capture and no outgoing request
+PASS canonical public address strips tracking and user title stays intact
+PASS desktop source and reflection arranged adjacent
+PASS Vimeo embeds only after user action
+PASS playing iframe survives read/edit transition
+PASS reflection prompts are contextual and studio navigation retired
+PASS closing prompts preserves source
+PASS disabled preview never fetches
+PASS pasting an address opens capture without fetching
+PASS inline row rename persists
+PASS desktop row inspector opens
+PASS mobile calendar uses readable agenda
+PASS preview metadata synced to a second device
+PASS mobile source and reflection stack without overflow
+PASS older client omission preserves preview on server
+PASS no uncaught errors
+SOURCE INTELLIGENCE CHECKS PASSED
+
+=== k24finalpolish.log ===
+PASS guide is non-modal and points to real workspace
+PASS guide action changes real collection
+PASS pausing guide makes no demo notes
+PASS resume keeps last step
+PASS verified real title rendered
+PASS refresh failure keeps title and thumbnail
+PASS YouTube gallery retains thumbnail independently of status
+PASS title and thumbnail URL persist after reload
+PASS portfolio Open Graph title and cover
+PASS connections open compact drawer
+PASS new connection immediately visible
+PASS undo connection without leaving drawer
+PASS connection traversal opens actual source
+PASS trail returns to prior source
+PASS masonry packed into different row starts
+PASS masonry no overlap or horizontal overflow 320
+PASS masonry no overlap or horizontal overflow 390
+PASS masonry no overlap or horizontal overflow 768
+PASS masonry no overlap or horizontal overflow 1024
+PASS masonry no overlap or horizontal overflow 1440
+PASS masonry no overlap or horizontal overflow 1920
+PASS no uncaught browser errors
+MUSEUM POLISH CHECKS PASSED
+
+=== Final candidate museum shell ===
+PASS museum first on fresh desktop
+PASS quick creation stays in gallery
+PASS card opens an independent reader
+PASS original item identities preserved
+PASS scoped search finds only matching card
+PASS right click opens item menu without opening reader
+PASS keyboard moves focus in context menu
+PASS browser back preserves query and item identity
+PASS legacy items remain in Library until classified
+PASS new K-note stays out of Library
+PASS targeted context action affects only selected card
+PASS restore keeps canonical item ID
+PASS unified creation supports documents, cards, links and tables
+PASS link facet isolates sources
+PASS nested Space uses canonical item instead of a duplicate
+PASS same source ID in Library
+PASS global search labels K-notes origin
+PASS K-note has no type badge or persistent action menu
+PASS local search excludes library
+PASS panel resize keyboard control
+PASS K-note can appear in space without changing home
+PASS K-note still excluded from Library
+PASS copy preserves K-note
+PASS removing Library copy leaves original independent
+PASS folder and emoji shown for nested space
+PASS blank collection context menu offers both homes and subspace
+PASS no horizontal overflow 360
+PASS no horizontal overflow 390
+PASS no horizontal overflow 430
+PASS no horizontal overflow 768
+PASS no horizontal overflow 1024
+PASS no horizontal overflow 1440
+PASS no horizontal overflow 1920
+PASS mobile fixture has a real scrolled gallery
+PASS mobile gallery return restores scroll position
+PASS mobile gallery return preserves filter bar posture
+PASS mobile gallery offset survives delayed layout
+PASS mobile browser history restores gallery scroll and facets
+PASS mobile scroll up restores visible filters
+PASS mobile FAB offers unified creation
+PASS mobile hold opens app actions
+PASS selection remains available as explicit action
+PASS no JS exceptions
+
+Additional regression passes: connections, sync, share and collaboration.
+
+The finalization and release regression suites also passed. All 26 browser/release suite categories passed across the corrected candidate builds; no single uninterrupted all-suites run was executed against the final archive.

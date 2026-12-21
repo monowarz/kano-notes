@@ -22,3 +22,10 @@ test('backup, portable archive and sync preserve ownership and emoji; invalid fi
  const merged=await mergeEntries(entries,await localEntries(snap(l)),await localEntries(snap(r)));const nn=merged.entries.find(e=>e.key===note.key).payload,ss=merged.entries.find(e=>e.key===space.key).payload
  a.equal(nn.museumCollection,'library');a.equal(nn.title,'Concurrent edit');a.equal(ss.museumEmoji,'🌱');a.equal(ss.name,'Renamed')
 })
+test('Kanvas collection sessions and colors are separate, backed up and synced',async()=>{
+ const x=w(),n=x.notes[0];n.museumCollection='kanvas';n.museumColor='#f4dfa1';n.museumCanvas={version:1,x:0,y:0,w:300,h:220,links:[]};
+ const session=M.create(x,'inbox',{title:'Saved arrangement',museumCollection:'kanvas',museumSession:{version:1,emoji:'🧩',items:[{id:n.id,placement:n.museumCanvas}]},document:{type:'doc',content:[{type:'paragraph'}]},plain:''})
+ a(M.filtered(x,'klibrary').includes(n));a(M.filtered(x,'klibrary').includes(session));a(!M.filtered(x,'all').includes(n));a(M.search(x,n.title).includes(n))
+ const backup=(await decodeBackup(await encodeBackup(snap(x)))).snapshot.workspace;a.deepEqual(backup.notes.find(z=>z.id===session.id).museumSession,session.museumSession)
+ const entries=await localEntries(snap(x)),entry=entries.find(e=>e.key==='note:'+session.id);a.deepEqual(entry.payload.museumSession,session.museumSession);a.throws(()=>validateEntry({...entry,payload:{...entry.payload,museumCollection:'library'}}));a.throws(()=>validateEntry({...entry,payload:{...entry.payload,museumColor:'url(evil)'}}));
+})

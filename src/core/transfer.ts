@@ -58,7 +58,7 @@ export async function importNoteZip(file:Blob,progress:(status:string)=>void=()=
     if(!validateMuseumTable(candidate))throw Error('Invalid table data')
     museumTable=candidate
    }catch{result.warnings.push('A table could not be restored. Its document was imported; retain the original ZIP.')}}
-   metadata.set(n.path,{tags,museumCollection:n.museumCollection==='knotes'&&!museumSource&&!museumTable&&n.itemType!=='card'?'knotes':n.museumCollection==='library'?'library':undefined,museumSource,museumPreview:validateMuseumPreview(n.museumPreview,museumSource)?n.museumPreview:undefined,museumTable,ref:typeof n.ref==='string'&&/^item-[0-9]+$/.test(n.ref)?n.ref:undefined,relations:n.relations,...(n.itemType==='card'?{itemType:'card' as const,untitled:n.untitled===true}:{})})
+   metadata.set(n.path,{tags,museumCollection:n.museumCollection==='knotes'&&!museumSource&&!museumTable&&n.itemType!=='card'?'knotes':n.museumCollection==='library'?'library':n.museumCollection==='kanvas'?'kanvas':undefined,museumSource,museumPreview:validateMuseumPreview(n.museumPreview,museumSource)?n.museumPreview:undefined,museumTable,ref:typeof n.ref==='string'&&/^item-[0-9]+$/.test(n.ref)?n.ref:undefined,relations:n.relations,...(n.itemType==='card'?{itemType:'card' as const,untitled:n.untitled===true}:{})})
   }
  }catch{metadata.clear();result.warnings.push('Package metadata could not be read. Document text and supported images can still be imported.')}
  const foundMedia=new Set<string>(),noteIds=new Map(paths.map(path=>[path,uuid()]))

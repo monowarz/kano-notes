@@ -1,10 +1,10 @@
 // Kanvas uses CSS transforms for the world and screen-space SVG connectors.
 // Pointer movement is transient; only completed mutations enter the durable queue.
-export function createKanvasUI({C,page,notes,active,title,type,preview,escape,icon,hydrate,thumbnails,patch,open,pick,create,reset,focus,blocked,companion,leave,notify,menu,disconnect,remove}){
+export function createKanvasUI({C,page,notes,active,title,type,preview,escape,icon,hydrate,thumbnails,patch,open,pick,create,reset,focus,blocked,companion,leave,notify,menu,disconnect,remove,saveSession,blank,theme,original}){
  let camera={x:0,y:0,z:1},paintedCamera={...camera},started=false,selected=null,connecting=null,drag=null,pointers=new Map(),pinch=null,hand=false,rendered='',visible=false,raf=0,history=[],future=[];
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)), placements=()=>notes().filter(n=>active(n)&&n.museumCanvas&&C.validCanvas(n.museumCanvas,n.id)), button=(name,label,act,extra='')=>'<button type="button" class="kv-tool" data-kv="'+act+'" title="'+escape(label)+'" aria-label="'+escape(label)+'" '+extra+'>'+icon(name)+'</button>';
- page.innerHTML='<header class="kv-header"><div class="kv-heading">'+button('Menu','Open menu','menu')+'<div><h1>Kanvas</h1><span id="kv-count"></span></div></div><div class="kv-header-actions"><button class="secondary kv-open-app" data-kv="leave" aria-label="Open Kano" title="Open Kano"><span>Open Kano</span> '+icon('ArrowUpRight')+'</button>'+button('Ellipsis','Selected item actions','options','hidden')+button('Maximize2','Focus mode','focus')+'<button class="secondary kv-add" data-kv="pick" aria-label="Add items" title="Add items">'+icon('LibraryBig')+'<span>Add items</span></button><button class="primary kv-create" data-kv="create" aria-label="Create" title="Create">'+icon('Plus')+'<span>Create</span></button></div></header><div class="kv-viewport" tabindex="0" aria-label="Kanvas. Drag blank space to pan. Use arrow keys to move a selected card."><div class="kv-dots"></div><svg class="kv-edges" xmlns="http://www.w3.org/2000/svg" aria-label="Visual connections"></svg><div class="kv-world"></div><div class="kv-empty"><div class="kv-empty-mark"><span></span><span></span><span></span><i></i><b></b></div><h2>Make space for your ideas.</h2><p>Arrange your notes, references and thoughts. Connect what belongs together.</p><div><button class="primary" data-kv="pick">'+icon('LibraryBig')+' Add existing items</button><button class="secondary" data-kv="create">'+icon('Plus')+' Create something</button></div></div><div class="kv-connect-hint" hidden>Select another item to connect. <button data-kv="cancel-link">Cancel</button></div></div><footer class="kv-footer"><div id="kv-save"></div><div class="kv-dock" role="toolbar" aria-label="Canvas tools">'+button('MousePointer2','Select and move cards','select')+button('Hand','Grab canvas','hand')+button('Link2','Connect selected item','link')+'<span class="kv-sep"></span>'+button('Undo2','Undo canvas change','undo')+button('Redo2','Redo canvas change','redo')+'<span class="kv-sep"></span>'+button('Minus','Zoom out','out')+'<button class="kv-tool kv-percent" data-kv="fit" title="Fit all items" aria-label="Fit all items">100%</button>'+button('Plus','Zoom in','in')+button('ScanLine','Fit all items','fit')+'<span class="kv-sep"></span>'+button('Trash2','Reset Kanvas','reset')+'</div><div class="kv-key-hint">Drag to pan · Scroll to zoom</div></footer>';
- hydrate(page);
+ page.innerHTML='<header class="kv-header"><div class="kv-heading">'+button('Menu','Open menu','menu')+'<div><h1>Kanvas</h1><span id="kv-count"></span></div></div><div class="kv-header-actions"><button class="secondary kv-open-app" data-kv="leave" aria-label="Open Kano" title="Open Kano">'+icon('ArrowUpRight')+'<span>Open Kano</span></button>'+button('Ellipsis','Selected item actions','options','hidden')+button('Maximize2','Focus mode','focus')+button('Save','Save session','save-session')+button('Sun','Toggle light or dark mode','theme','hidden')+'<button class="secondary kv-add" data-kv="pick" aria-label="Add items" title="Add items">'+icon('LibraryBig')+'<span>Add items</span></button><button class="primary kv-create" data-kv="create" aria-label="Create" title="Create">'+icon('Plus')+'<span>Create</span></button></div><form class="kv-google" hidden><span class="google-g" aria-hidden="true">G</span><input type="search" aria-label="Search Google" placeholder="Search Google" autocomplete="off" spellcheck="false"><button type="submit" aria-label="Search Google">'+icon('Search')+'</button></form></header><div class="kv-viewport" tabindex="0" aria-label="Kanvas. Drag blank space to pan. Use arrow keys to move a selected card."><div class="kv-dots"></div><svg class="kv-edges" xmlns="http://www.w3.org/2000/svg" aria-label="Visual connections"></svg><div class="kv-world"></div><div class="kv-empty"><div class="kv-empty-mark"><span></span><span></span><span></span><i></i><b></b></div><h2>Make space for your ideas.</h2><p>Arrange your notes, references and thoughts. Connect what belongs together.</p><div><button class="primary" data-kv="pick">'+icon('LibraryBig')+' Add existing items</button><button class="secondary" data-kv="create">'+icon('Plus')+' Create something</button></div></div><div class="kv-suggestions" hidden></div><div class="kv-connect-hint" hidden>Select another item to connect. <button data-kv="cancel-link">Cancel</button></div></div><footer class="kv-footer"><div id="kv-save"></div><div class="kv-dock" role="toolbar" aria-label="Canvas tools">'+button('MousePointer2','Select and move cards','select')+button('Hand','Grab canvas','hand')+button('Link2','Connect selected item','link')+'<span class="kv-sep"></span>'+button('Undo2','Undo canvas change','undo')+button('Redo2','Redo canvas change','redo')+'<span class="kv-sep"></span>'+button('Minus','Zoom out','out')+'<button class="kv-tool kv-percent" data-kv="fit" title="Fit all items" aria-label="Fit all items">100%</button>'+button('Plus','Zoom in','in')+button('ScanLine','Fit all items','fit')+'<span class="kv-sep"></span>'+button('Trash2','Reset Kanvas','reset')+'</div><div class="kv-key-hint">Drag to pan · Scroll to zoom</div></footer>';
+ hydrate(page);const google=page.querySelector('.kv-google');google.onsubmit=e=>{e.preventDefault();const q=google.querySelector('input').value.trim();if(q)location.assign('https://www.google.com/search?q='+encodeURIComponent(q))};
  const viewport=page.querySelector('.kv-viewport'),world=page.querySelector('.kv-world'),edges=page.querySelector('.kv-edges'),dots=page.querySelector('.kv-dots'),empty=page.querySelector('.kv-empty');
  const nodeEls=new Map(),nodeRecords=new Map();
  const viewPt=(x,y)=>{const r=viewport.getBoundingClientRect();return {x:x-r.left,y:y-r.top}};
@@ -39,10 +39,10 @@ export function createKanvasUI({C,page,notes,active,title,type,preview,escape,ic
  function paintNow(){if(raf)cancelAnimationFrame(raf);paint()}
  function show(isVisible){
   visible=isVisible;page.hidden=!visible;if(!visible){cancel();rendered='';return}
-  page.querySelector('.kv-open-app').hidden=!companion();
+  page.querySelector('.kv-open-app').hidden=!companion();page.querySelector('[data-kv=focus]').hidden=companion();page.querySelector('[data-kv=theme]').hidden=!companion();google.hidden=!companion();page.classList.toggle('kv-companion',companion());
   page.querySelector('[data-kv=menu]').hidden=companion();
   const first=!started;if(first){camera={x:viewport.clientWidth/2,y:viewport.clientHeight/2,z:1};started=true;}
-  render();if(first&&placements().length)fit();
+  render();if(first&&placements().length)fit();if(first&&companion())requestAnimationFrame(()=>{if(visible&&!document.querySelector('dialog[open]'))google.querySelector('input').focus({preventScroll:true})});
  }
  function render(){
   if(!visible||drag||pinch)return;
@@ -50,13 +50,17 @@ export function createKanvasUI({C,page,notes,active,title,type,preview,escape,ic
   if(!ids.has(selected))selected=null;if(!ids.has(connecting))connecting=null;
   page.querySelector('#kv-count').textContent=items.length?items.length+' item'+(items.length===1?'':'s'):'';
   empty.hidden=items.length>0;
-  const key=JSON.stringify(items.map(n=>[n.id,n.title,n.updated,n.museumCanvas]));
+  const key=JSON.stringify(items.map(n=>[n.id,n.title,n.updated,n.museumCanvas,n.museumColor,n.museumCanvasText]));
   if(key!==rendered){
    rendered=key;nodeEls.clear();
-   world.innerHTML=items.map(n=>{const t=type(n),p=preview(n),excerpt=String(n.plain||n.body||'').slice(0,400);return '<article class="kv-node" data-kv-id="'+escape(n.id)+'" tabindex="0" role="group" aria-label="'+escape(title(n))+'"><header class="kv-node-top"><span class="kv-kind kv-kind-'+t.key+'">'+icon(t.icon)+' '+escape(t.label)+'</span><button type="button" class="kv-node-button" data-kv="open" aria-label="Open '+escape(title(n))+'" title="Open item">'+icon('ArrowUpRight')+'</button></header><div class="kv-node-body">'+p+'<h3>'+escape(title(n))+'</h3>'+(excerpt?'<p>'+escape(excerpt)+'</p>':'')+'</div><button type="button" class="kv-port" data-kv="port" title="Drag or tap to connect" aria-label="Connect '+escape(title(n))+'">'+icon('Link2')+'</button><button type="button" class="kv-resize" data-kv="resize" aria-label="Resize '+escape(title(n))+'" title="Drag to resize"></button></article>'}).join('');
+   world.innerHTML=items.map(n=>{const t=type(n),p=preview(n),excerpt=String(n.plain||n.body||'').slice(0,400),link=original(n),media=t.key==='image',text=n.museumCanvasText,custom=n.museumColor||(t.key==='card'?'#f4dfa1':'');const openButton='<button type="button" class="kv-node-button" data-kv="open" aria-label="Open '+escape(title(n))+'" title="Open item">'+icon('BookOpen')+'</button>';
+    const marks=text?new Set(n.document?.content?.flatMap(b=>b.content||[]).flatMap(t=>(t.marks||[]).map(m=>m.type))||[]):new Set();const classes='kv-node kv-type-'+t.key+(text?' kv-text'+(marks.has('bold')?' kv-text-bold':'')+(marks.has('italic')?' kv-text-italic':''):'')+(custom?' kv-colored':'');const contents=media?'<div class="kv-node-body">'+p+'</div>'+openButton:link?'<div class="kv-link-content">'+icon('Link2')+'<strong>'+escape(title(n))+'</strong>'+openButton+'<button type="button" class="kv-node-button" data-kv="original" title="Open original link" aria-label="Open original link">'+icon('ArrowUpRight')+'</button></div>':text?'<div class="kv-node-body"><p>'+escape(n.plain||n.body||'')+'</p></div>'+openButton:'<header class="kv-node-top"><span class="kv-kind kv-kind-'+t.key+'">'+icon(t.icon)+' '+escape(t.label)+'</span>'+openButton+'</header><div class="kv-node-body">'+p+(n.title?'<h3>'+escape(title(n))+'</h3>':'')+(excerpt?'<p>'+escape(excerpt)+'</p>':'')+'</div>';
+    return '<article class="'+classes+'"'+(custom?' style="--kv-item-color:'+escape(custom)+';--kv-item-ink:'+ (parseInt(custom.slice(1,3),16)+parseInt(custom.slice(3,5),16)+parseInt(custom.slice(5,7),16)>390?'#262520':'#fff')+'"':'')+' data-kv-id="'+escape(n.id)+'" tabindex="0" role="group" aria-label="'+escape(title(n))+'">'+contents+'<button type="button" class="kv-port" data-kv="port" title="Drag or tap to connect" aria-label="Connect '+escape(title(n))+'">'+icon('Link2')+'</button><button type="button" class="kv-resize" data-kv="resize" aria-label="Resize '+escape(title(n))+'" title="Drag to resize"></button></article>'}).join('');
    for(const el of world.querySelectorAll('.kv-node'))nodeEls.set(el.dataset.kvId,el);
    hydrate(world);thumbnails(viewport);
   }
+  const suggestionBox=page.querySelector('.kv-suggestions'),suggested=new Map();for(const n of notes()){if(!active(n)||ids.has(n.id)||n.museumSession)continue;if(items.some(x=>(x.museumConnections||[]).some(c=>c.targetId===n.id))||(n.museumConnections||[]).some(c=>ids.has(c.targetId)))suggested.set(n.id,n)}
+  suggestionBox.hidden=!suggested.size;suggestionBox.innerHTML=suggested.size?'<span>Connected ideas</span>'+[...suggested.values()].slice(0,4).map(n=>'<button type="button" data-kv="suggest" data-suggest-id="'+escape(n.id)+'">'+icon('Plus')+' '+escape(title(n))+'</button>').join(''):'';hydrate(suggestionBox);
   paintNow();
  }
  function change(changes,record=true){
@@ -73,17 +77,20 @@ export function createKanvasUI({C,page,notes,active,title,type,preview,escape,ic
   const expect=undo?entry.after:entry.before;if(expect.some(([id,p])=>JSON.stringify(locate(id)?.museumCanvas??null)!==JSON.stringify(p))){from.pop();notify('Canvas changed elsewhere. This undo step is no longer available.');frame();return}
   if(change(undo?entry.before:entry.after,false)){from.pop();to.push(entry);frame()}
  }
- function placement(n,index=0){
-  const middle=worldPt(viewport.clientWidth/2,viewport.clientHeight/2),w=300,h=220;
-  let x=middle.x-w/2+(index%3)*330,y=middle.y-h/2+Math.floor(index/3)*250;
-  const all=placements();for(let i=0;i<100&&all.some(k=>{const p=k.museumCanvas;return Math.abs(p.x-x)<w*.8&&Math.abs(p.y-y)<h*.8});i++){x+=45;y+=45}
+ function imageRatio(n){if(!n||type(n).key!=='image')return null;const a=n.document?.content?.find(x=>x.type==='kanoImage')?.attrs;return a?.width>0&&a?.height>0?a.width/a.height:null}
+ function resizePlacement(n,p,w,h){const a=imageRatio(n);if(a){const low=Math.max(180,120*a),high=Math.min(1600,1400*a);if(low<=high){w=clamp(w,low,high);h=w/a}}return C.canvasPlacement(p.x,p.y,w,h,p.links)}
+ function placement(n,index=0,extra=[]){
+  const middle=worldPt(viewport.clientWidth/2,viewport.clientHeight/2);let w=300,h=type(n).key==='link'?120:220;const a=imageRatio(n);if(a){w=Math.min(420,Math.max(180,260*a));h=Math.max(120,Math.min(1400,w/a));w=Math.max(180,Math.min(1600,h*a));}
+  let x=middle.x-w/2,y=middle.y-h/2;
+  const all=[...placements(),...extra.map(museumCanvas=>({museumCanvas}))];const free=(a,b)=>all.every(k=>{const p=k.museumCanvas;return a+w+55<=p.x||a>=p.x+p.w+55||b+h+55<=p.y||b>=p.y+p.h+55});
+  if(!free(x,y)){const baseX=x,baseY=y;outer:for(let ring=1;ring<=45;ring++){for(const [dx,dy] of [[ring,0],[0,ring],[-ring,0],[0,-ring],...Array.from({length:2*ring+1},(_,i)=>[ring,i-ring]),...Array.from({length:2*ring+1},(_,i)=>[i-ring,ring])]){const nx=baseX+dx*(w+70),ny=baseY+dy*(h+70);if(free(nx,ny)){x=nx;y=ny;break outer}}}}
   return C.canvasPlacement(x,y,w,h,[])
  }
- function add(ids){const newItems=ids.map(locate).filter(n=>n&&active(n)&&!n.museumCanvas);if(change(newItems.map((n,i)=>[n.id,placement(n,i)]))){selected=newItems[0]?.id||selected;frame();notify(newItems.length+' added to Kanvas')}}
+ function add(ids){const newItems=ids.map(locate).filter(n=>n&&active(n)&&!n.museumCanvas);const batch=[];for(const n of newItems)batch.push([n.id,placement(n,0,batch.map(x=>x[1]))]);if(change(batch)){selected=newItems[0]?.id||selected;frame();notify(newItems.length+' added to Kanvas')}}
  function fit(){
   const ps=placements().map(n=>n.museumCanvas);if(!ps.length){camera={x:viewport.clientWidth/2,y:viewport.clientHeight/2,z:1};paintNow();return}
   const x=Math.min(...ps.map(p=>p.x)),y=Math.min(...ps.map(p=>p.y)),r=Math.max(...ps.map(p=>p.x+p.w)),b=Math.max(...ps.map(p=>p.y+p.h));
-  const z=clamp(Math.min((viewport.clientWidth-80)/(r-x),(viewport.clientHeight-80)/(b-y)),.0001,1.5);
+  const z=clamp(Math.min((viewport.clientWidth-80)/(r-x),(Math.max(100,viewport.clientHeight-220))/(b-y)),.0001,1.5);
   camera={x:(viewport.clientWidth-(r-x)*z)/2-x*z,y:(viewport.clientHeight-(b-y)*z)/2-y*z,z};paintNow()
  }
  function zoom(f,at={x:viewport.clientWidth/2,y:viewport.clientHeight/2}){const w=worldPt(at.x,at.y),z=clamp(camera.z*f,Math.min(.005,camera.z),3);camera={x:at.x-w.x*z,y:at.y-w.y*z,z};frame()}
@@ -96,17 +103,17 @@ export function createKanvasUI({C,page,notes,active,title,type,preview,escape,ic
   const p=geom(id),links=[];
   for(const target of p.links)if(locate(target)&&!locate(target).deleted)links.push({from:id,to:target,label:title(locate(target))});
   for(const n of placements())if(n.museumCanvas.links.includes(id))links.push({from:n.id,to:id,label:title(n)});
-  remove(id,()=>removeItem(id),()=>openSelected(id),{placement:p,links,resize:(w,h)=>change([[id,C.canvasPlacement(p.x,p.y,w,h,p.links)]]),unlink:(a,b)=>{const x=geom(a);if(x)change([[a,{...x,links:x.links.filter(k=>k!==b)}]])}})
+  remove(id,()=>removeItem(id),()=>openSelected(id),{placement:p,links,resize:(w,h)=>change([[id,resizePlacement(locate(id),p,w,h)]]),unlink:(a,b)=>{const x=geom(a);if(x)change([[a,{...x,links:x.links.filter(k=>k!==b)}]])}})
  }
  function openSelected(id){if(id&&locate(id)){connecting=null;open(id)}}
  page.addEventListener('click',e=>{
   const b=e.target.closest('[data-kv]');if(!b)return;const act=b.dataset.kv,id=b.closest('[data-kv-id]')?.dataset.kvId;
   if(['resize','port'].includes(act))return;
-  switch(act){case'menu':menu();break;case'leave':leave();break;case'pick':pick();break;case'create':create();break;case'focus':focus();break;case'open':openSelected(id);break;case'options':itemMenu(selected);break;case'hand':hand=!hand;frame();break;case'select':hand=false;frame();break;case'link':connecting=connecting?null:selected;frame();break;case'cancel-link':connecting=null;frame();break;case'undo':traverse(true);break;case'redo':traverse(false);break;case'out':zoom(1/1.25);paintNow();break;case'in':zoom(1.25);paintNow();break;case'fit':fit();break;case'reset':reset(resetAll);break}
+  switch(act){case'menu':menu();break;case'leave':leave();break;case'pick':pick();break;case'create':create();break;case'focus':focus();break;case'open':openSelected(id);break;case'save-session':saveSession();break;case'theme':theme();break;case'suggest':add([b.dataset.suggestId]);break;case'original':{const u=original(locate(id));if(u)window.open(u,'_blank','noopener,noreferrer');break}case'options':itemMenu(selected);break;case'hand':hand=!hand;frame();break;case'select':hand=false;frame();break;case'link':connecting=connecting?null:selected;frame();break;case'cancel-link':connecting=null;frame();break;case'undo':traverse(true);break;case'redo':traverse(false);break;case'out':zoom(1/1.25);paintNow();break;case'in':zoom(1.25);paintNow();break;case'fit':fit();break;case'reset':reset(resetAll);break}
  });
  viewport.addEventListener('wheel',e=>{if(e.target.closest('.kv-empty'))return;e.preventDefault();if(drag||pinch)return;if(e.shiftKey&&!e.ctrlKey){camera.x-=e.deltaY;frame()}else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&!e.ctrlKey){camera.x-=e.deltaX;camera.y-=e.deltaY;frame()}else zoom(Math.exp(-clamp(e.deltaY,-100,100)*.003),viewPt(e.clientX,e.clientY))},{passive:false});
  viewport.addEventListener('pointerdown',e=>{
-  if(e.button!==0&&e.button!==1||e.target.closest('.kv-empty,.kv-connect-hint,[data-kv=open]'))return;
+  if(e.button!==0&&e.button!==1||e.target.closest('.kv-empty,.kv-connect-hint,[data-kv=open],[data-kv=original],.kv-suggestions'))return;
   const edge=e.target.closest('[data-edge-from]');
   // A pointer targets the last painted frame, not a queued wheel/resize camera.
   if(!pointers.size&&raf){camera={...paintedCamera};paintNow()}
@@ -134,14 +141,14 @@ export function createKanvasUI({C,page,notes,active,title,type,preview,escape,ic
   if(!drag)return;const dx=p.x-drag.start.x,dy=p.y-drag.start.y;
   if(drag.kind==='pan'||drag.kind==='edge'){if(drag.kind==='pan'||Math.hypot(dx,dy)>7||drag.moved){drag.moved=true;camera.x=drag.origin.x+dx;camera.y=drag.origin.y+dy}}
   else if(drag.kind==='link')drag.point=p;
-  else{const o=drag.origin;drag.next=C.canvasPlacement(o.x+(drag.kind==='move'?dx/camera.z:0),o.y+(drag.kind==='move'?dy/camera.z:0),o.w+(drag.kind==='resize'?dx/camera.z:0),o.h+(drag.kind==='resize'?dy/camera.z:0),o.links)}
+  else{const o=drag.origin;drag.moved=Math.hypot(dx,dy)>5||drag.moved;if(drag.kind==='resize')drag.next=resizePlacement(locate(drag.id),o,o.w+dx/camera.z,o.h+dy/camera.z);else if(drag.moved)drag.next=C.canvasPlacement(o.x+dx/camera.z,o.y+dy/camera.z,o.w,o.h,o.links)}
  }
  function end(e,aborted=false){
   if(!pointers.has(e.pointerId))return;pointers.delete(e.pointerId);
   if(pinch){if(!pointers.size)pinch=null;frame();return}
   if(drag&&!aborted)updateDrag(viewPt(e.clientX,e.clientY));
   const d=drag;drag=null;if(d&&!aborted){
-   if(d.next)change([[d.id,d.next]]);
+   if(d.next)change([[d.id,d.next]]);if(d.kind==='move'&&!d.moved){const u=original(locate(d.id));if(u)window.open(u,'_blank','noopener,noreferrer')}
    if(d.kind==='edge'&&!d.moved)disconnect(d.a,d.b,()=>{const p=geom(d.a);if(p)change([[d.a,{...p,links:p.links.filter(k=>k!==d.b)}]])});
    if(d.kind==='link'){const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-kv-id]')?.dataset.kvId;if(target&&target!==d.id){connect(d.id,target);connecting=null}}
   }else if(aborted)connecting=null;
@@ -149,7 +156,7 @@ export function createKanvasUI({C,page,notes,active,title,type,preview,escape,ic
  }
  viewport.addEventListener('pointerup',e=>end(e));viewport.addEventListener('pointercancel',e=>end(e,true));viewport.addEventListener('lostpointercapture',e=>end(e,true));
  viewport.addEventListener('dblclick',e=>{const id=e.target.closest('[data-kv-id]')?.dataset.kvId;if(id&&!e.target.closest('button'))openSelected(id)});
- viewport.addEventListener('contextmenu',e=>{e.preventDefault();const id=e.target.closest('[data-kv-id]')?.dataset.kvId;if(id){selected=id;frame();itemMenu(id)}else create()});
+ viewport.addEventListener('contextmenu',e=>{e.preventDefault();const id=e.target.closest('[data-kv-id]')?.dataset.kvId;if(id){selected=id;frame();itemMenu(id)}else blank(e)});
  viewport.addEventListener('keydown',e=>{
   if(e.target.closest('button'))return;
   const id=e.target.closest('[data-kv-id]')?.dataset.kvId;if(id)selected=id;

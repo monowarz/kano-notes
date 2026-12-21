@@ -4,7 +4,7 @@ import type {MuseumSource,MuseumPreview} from './museum-source'
 import type {JSONContent} from '@tiptap/core'
 import type {Asset} from './repository'
 import {validateDocument} from './editor'
-export type ImportedNote={museumCollection?:'library'|'knotes';museumTable?:MuseumTable;museumConnections?:MuseumConnection[];museumSource?:MuseumSource;museumPreview?:MuseumPreview;itemType?:'document'|'card';title:string;document:JSONContent;tags?:{name:string;color?:string}[];source:string;importId?:string}
+export type ImportedNote={museumCollection?:'library'|'knotes'|'kanvas';museumTable?:MuseumTable;museumConnections?:MuseumConnection[];museumSource?:MuseumSource;museumPreview?:MuseumPreview;itemType?:'document'|'card';title:string;document:JSONContent;tags?:{name:string;color?:string}[];source:string;importId?:string}
 export type ImportResult={notes:ImportedNote[];assets:Asset[];warnings:string[]}
 export type NoteLinkResolver=(path:string)=>string|null
 export type ImageResolver=(path:string,alt:string)=>Promise<Asset|null>
