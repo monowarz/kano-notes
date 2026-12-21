@@ -23,3 +23,5 @@ export * from './museum-table'
 export {uuid} from './identity'
 
 export * from './idea-studio'
+
+export * from './collections'

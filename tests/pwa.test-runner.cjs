@@ -8,7 +8,7 @@ const makeVersion=(id,html)=>{
  const oldHash=crypto.createHash('sha256').update(original).digest('base64'),newHash=crypto.createHash('sha256').update(html).digest('base64')
  return worker.replace(/const BUILD='[^']+'/,"const BUILD='"+id+"'").replace(oldHash,newHash)
 }
-const updated=Buffer.from(original.toString().replace('<title>Kano — Your notes</title>','<title>Kano — Your notes (update test)</title>'))
+const updated=Buffer.from(original.toString().replace(/<title>([^<]+)<\/title>/,'<title>$1 (update test)</title>'))
 const updatedWorker=makeVersion('test-update-2',updated)
 const brokenWorker=updatedWorker.replace('test-update-2','test-broken-3')
 const server=http.createServer((req,res)=>{

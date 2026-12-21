@@ -1370,3 +1370,74 @@ dialog:has(.table-picker){width:min(790px,calc(100vw - 24px))}.template-grid{dis
 @media(max-width:340px){
  .app:not(.classic-layout) .note-scroll.grid-mode{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Kano 2.1: one collection per destination, optional user-controlled reader panel. */
+.app:not(.classic-layout) .sidebar{overflow-y:auto;overscroll-behavior:contain}
+.app:not(.classic-layout) .sidebar>.spaces{flex:0 0 auto;overflow:visible;min-height:0}
+.app:not(.classic-layout) .sidebar-bottom{margin-top:12px}
+.app:not(.classic-layout) #secondary-nav{display:flex;flex-direction:row;gap:6px;align-items:center;justify-content:space-between}
+.app:not(.classic-layout) #secondary-nav>*{flex:1;min-width:0;width:auto;justify-content:center;padding:9px 5px;display:flex;align-items:center;height:40px}
+.app:not(.classic-layout) #secondary-nav .nav-name,.app:not(.classic-layout) #secondary-nav .nav-num,.app:not(.classic-layout) .utility-import{display:none}
+.app.sidebar-collapsed:not(.classic-layout) #secondary-nav{flex-wrap:wrap}
+.app.sidebar-collapsed:not(.classic-layout) #secondary-nav>*{flex:0 0 100%}
+.space-emoji{font-size:16px;line-height:1.2;flex:none;min-width:21px;text-align:center}
+.space-tree-row>[data-action=space-child-direct]{opacity:0;transition:opacity .15s ease;flex:0 0 26px}
+.space-tree-row:hover>[data-action=space-child-direct],.space-tree-row:focus-within>[data-action=space-child-direct]{opacity:1}
+.app.sidebar-collapsed [data-action=space-child-direct]{display:none}
+.collection-command-row{display:flex;align-items:center;gap:14px;min-width:0;flex-wrap:wrap}
+.app:not(.classic-layout) .museum-search{border-radius:999px;flex:1 1 240px;max-width:50%;margin:0}
+.app:not(.classic-layout) .collection-command-row .collection-controls{flex:1 1 250px;min-width:0;margin:0;gap:10px;justify-content:flex-end}
+.app:not(.classic-layout) .collection-command-row #note-count{font-size:11px;white-space:nowrap}
+.app:not(.classic-layout) .collection-command-row .control-group{flex-wrap:nowrap;gap:4px}
+.app:not(.classic-layout) .knotes-collection .collection-command-row .collection-controls{flex:1;justify-content:space-between}
+.app:not(.classic-layout) .knotes-collection .item-kind{display:none}
+.app:not(.classic-layout) .note-title{padding-right:0}
+.app:not(.classic-layout) .grid-mode .note-card{padding-right:16px}
+.app:not(.classic-layout) .grid-mode .item-kind{padding-right:0}
+.app:not(.classic-layout) .note-card{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.app:not(.classic-layout) .type-facet[data-value=document] .icon{color:#ba874c}
+.app:not(.classic-layout) .type-facet[data-value=card] .icon{color:#b6a479}
+.app:not(.classic-layout) .type-facet[data-value=link] .icon{color:#648cc8}
+.app:not(.classic-layout) .type-facet[data-value=image] .icon{color:#629b7d}
+.app:not(.classic-layout) .type-facet[data-value=pdf] .icon{color:#c27479}
+.app:not(.classic-layout) .type-facet[data-value=table] .icon{color:#5ba7ad}
+#reader-divider{width:8px;flex:0 0 8px;cursor:col-resize;touch-action:none;position:relative;z-index:4;background:var(--surface);border-right:1px solid var(--line)}
+#reader-divider:after{content:"";position:absolute;inset:0 2px;transition:background .12s ease}
+#reader-divider:hover:after,#reader-divider:focus-visible:after,#reader-divider.dragging:after{background:var(--primary)}
+#reader-divider[hidden]{display:none}
+.app.reader-panel .collection{flex:0 0 clamp(220px,var(--reader-list-width,360px),calc(100vw - 550px));width:clamp(220px,var(--reader-list-width,360px),calc(100vw - 550px))}
+.app.reader-panel .mobile-back{display:inline-grid;place-items:center}
+.app.reader-panel .collection-command-row .museum-search{max-width:none;flex-basis:100%}
+.app.reader-panel .collection-command-row .collection-controls{justify-content:space-between}
+.app.reader-panel .note-scroll.grid-mode{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.space-empty-guide{max-width:380px;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--paper)}
+.space-empty-guide h2{font-size:18px;margin:0 0 8px}
+.space-empty-guide p{color:var(--muted);font-size:14px;line-height:1.55}
+.space-guide-actions{display:grid;gap:8px}
+.space-guide-actions .secondary{justify-content:flex-start}
+.app:not(.classic-layout) .space-child{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:130px;min-height:112px;border-radius:15px;padding:11px 8px;gap:4px}
+.app:not(.classic-layout) .space-child>span:first-child{position:relative;display:grid;place-items:center;width:56px;height:47px}
+.app:not(.classic-layout) .space-child>span:first-child>.icon{width:54px;height:48px;stroke-width:1.4;fill:currentColor;fill-opacity:.13}
+.app:not(.classic-layout) .folder-emoji{position:absolute;inset:0;display:grid;place-items:center;font-size:21px;padding-top:7px}
+.app:not(.classic-layout) .space-child>i:last-child{display:none}
+.app:not(.classic-layout) .space-child strong{max-width:100%}
+@media(max-width:760px){
+ .app:not(.classic-layout) .sidebar>.spaces{overflow:visible;flex:0 0 auto}
+ .app:not(.classic-layout) .collection-command-row{gap:7px}
+ .app:not(.classic-layout) .collection-command-row .museum-search{max-width:none;flex:1 1 100%}
+ .app:not(.classic-layout) .collection-command-row .collection-controls{justify-content:space-between;flex:1 1 100%}
+ .app:not(.classic-layout) .library-facets{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;white-space:nowrap;overscroll-behavior-x:contain}
+ .app:not(.classic-layout) .library-facets[hidden]{display:none}
+ .app:not(.classic-layout) .type-facet{flex:0 0 auto}
+ .space-tree-row>[data-action=space-child-direct]{opacity:1}
+ .app:not(.classic-layout) .collection-empty{display:flex;flex-direction:column;gap:14px;align-items:stretch}
+ .space-empty-guide{max-width:none}
+}
+@media(prefers-reduced-motion:reduce){#reader-divider:after,.space-tree-row>[data-action=space-child-direct]{transition:none}}
+@media(max-width:760px){
+ .app:not(.classic-layout) .library-facets{max-height:56px;transition:max-height .2s ease,padding .2s ease,opacity .15s ease}
+ .app.facets-tucked:not(.classic-layout) .library-facets{max-height:0;padding-top:0;padding-bottom:0;opacity:0;overflow:hidden;pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){.app:not(.classic-layout) .library-facets{transition:none}}
+
+.app.classic-layout .folder-emoji{display:none}

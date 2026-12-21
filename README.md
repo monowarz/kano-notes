@@ -1,3 +1,5 @@
+> **Current release: Kano 2.1.0.** Existing installations: follow [KANO-2.1-FOUNDATIONS.md](KANO-2.1-FOUNDATIONS.md) before deploying, including SQL migration 11. The remaining document describes the earlier installation baseline.
+
 # Kano 2.0 — Idea Museum
 
 **Start here:** [MUSEUM-FINALIZATION-PHASE3-UPDATE.md](MUSEUM-FINALIZATION-PHASE3-UPDATE.md). No new SQL migration beyond the existing SQL 10 source-preview guard. Source packages require npm ci and a build; the standalone previews are separate. See [finalization test evidence](docs/MUSEUM-FINALIZATION-PHASE3-TESTS.txt).

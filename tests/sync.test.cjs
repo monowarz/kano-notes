@@ -139,3 +139,13 @@ test('upgrading old baseline fetches existing card types without losing offline 
  assert.equal((await a.syncState()).museumTypesVersion,1)
  assert.equal(t.records.get('note:'+w.notes[0].id).entry.payload.itemType,'card')
 }))
+
+test('2.1 upgrade pulls full collection/emoji metadata without losing older offline edits',()=>withRepos(async(a)=>{
+ const t=new MemoryTransport(),w=workspace();w.notes[0].museumCollection='knotes';w.spaces[0].museumEmoji='🌱';const full=await localEntries(snap(w));await t.push({head:0,opId:'seed',changes:full})
+ const old=workspace(),oldBase=await localEntries(snap(old));await a.commit(old);const revision=(await a.readSyncSnapshot()).revision
+ await a.writeSyncState({id:'sync',rev:0,binding:'account',head:1,base:oldBase,pending:null,attached:true,paused:false,confirmedLocalRevision:revision,museumTypesVersion:1,museumSourcesVersion:1,museumCurationVersion:1,museumTablesVersion:1},0,revision)
+ const local=await a.load();edit(local,'Retained offline writing');await a.commit(local)
+ const e=new SyncEngine(a,t,'account');assert.equal(await e.cycle(),'synced')
+ const upgraded=await a.load();assert.equal(upgraded.notes[0].museumCollection,'knotes');assert.equal(upgraded.notes[0].body,'Retained offline writing');assert.equal(upgraded.spaces[0].museumEmoji,'🌱')
+ assert.equal((await a.syncState()).museumCollectionsVersion,1);assert.equal(t.records.get('note:'+w.notes[0].id).entry.payload.museumCollection,'knotes')
+}))

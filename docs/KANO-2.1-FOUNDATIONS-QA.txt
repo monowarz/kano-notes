@@ -1,0 +1,17 @@
+KANO 2.1.0 | FOUNDATIONS QA
+Date: December 21, 2026
+Build: 805b273c7379d59e
+
+Clean dependency install: npm ci --prefer-offline --no-audit --no-fund, 70 packages installed.
+TypeScript: pass.
+Unit tests: 161 passed, 0 failed. Includes canonical collection isolation, legacy classification, space membership, emoji validation, portable ZIP and backup round trips, concurrency and recovery from old-client sync baseline.
+Production artifact integrity: 21 canonical hash-verified assets, external modules, SRI and recovery isolated.
+Installed manifest lock check: 70 installed manifests match package-lock.json.
+Production dependency audit: npm audit --omit=dev --audit-level=high found 0 vulnerabilities at test time.
+Final clean browser shell: pass. Desktop and touch interactions, independent galleries, source and table creation, K-note-only search, cross-collection path search, reversible canonical moves, nested folder emoji, blank-space menu, panel keyboard resize, browser history, mobile long-press and explicit bulk selection. Layout overflow checks passed at 360, 390, 430, 768, 1024, 1440 and 1920 px. Finalization suite separately checked 320 px.
+
+Earlier refinement build regressions rerun successfully: standalone, browser, PWA (23), hosting (10), account gateway (16), refinement, museum foundation, source intelligence, museum sources, museum library, museum curation, idea studio, public beta, transfer (23), connections (29), sync (24), share (39), collaboration (31), release (28), finalization. These suites ran across successive Phase 1 builds, not as one uninterrupted complete final CI run. The full workflow will verify the final package again before any deployment.
+Initial test failures diagnosed: stale expectation that all documents appear in K-notes; removed ellipsis and title text; an absolute emoji overlay in legacy layout; concurrent test resource timeouts. Updated old assertions for intended behavior and fixed the legacy overlay. PWA explicit-update test now replaces the title independent of punctuation; rerun passed.
+No real hosted production instance or Supabase database was modified, no credentials included, no five-person real-world login validation. Supabase migration 11 contains a transactional trigger probe to run before deployment. Physical iOS/Android hardware testing remains pending.
+
+Final clean installation browser checks also passed museum-account-shell (5 separate simulated accounts, each with a private document/card in Library and private K-note in K-notes; cross-device isolation) and museum-tables (5 separate simulated accounts, row editing, relation, calendar, board drag, CSV, offline edits and second-device row restore). Together with earlier successful reruns, every one of the 23 named browser suites completed successfully on a Phase 1 build. Full final workflow on the user's own repository is still required.

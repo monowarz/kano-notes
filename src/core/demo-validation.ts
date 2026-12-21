@@ -4,3 +4,5 @@ export {validMemberships,validParent,validConnections} from './curation'
 export {validateMuseumTable} from './museum-table'
 export {validateMuseumSource,validateMuseumPreview} from './museum-source'
 export {canonical} from './sync-records'
+
+export {validCollection,validSpaceEmoji} from './collections'

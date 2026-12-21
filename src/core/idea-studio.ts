@@ -131,7 +131,7 @@ export function studioReflection(sources:StudioSource[],prompts:string[],draft='
  const content:JSONContent[]=[]
  if(sources.length){content.push(heading('Starting points'));for(const s of sources.slice(0,4))if(validNoteTarget(s.id))content.push({type:'paragraph',content:[{type:'text',text:s.title||'Saved item',marks:[{type:'noteLink',attrs:{noteId:s.id}}]}]})}
  for(const p of prompts.slice(0,3)){if(p.trim())content.push(heading(clipped(squash(p),250)),paragraph())}
- if(draft.trim()){content.push(heading('Local AI draft — review and verify'));for(const line of draft.slice(0,STUDIO_LIMITS.modelDraft).split(/\r?\n/).filter(x=>x.trim()).slice(0,80))content.push(paragraph(line))}
+ if(draft.trim()){content.push(heading('Local AI draft  ·  review and verify'));for(const line of draft.slice(0,STUDIO_LIMITS.modelDraft).split(/\r?\n/).filter(x=>x.trim()).slice(0,80))content.push(paragraph(line))}
  content.push(heading('My next step'),paragraph())
  return {type:'doc',content}
 }

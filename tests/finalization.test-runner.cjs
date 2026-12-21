@@ -9,7 +9,7 @@ const check=(label,value)=>{assert(value,label);console.log('PASS',label)};
  const c=await browser.newContext({viewport:{width:1440,height:900}}),p=await c.newPage(),errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  const requests=new Set();await c.route('https://i.ytimg.com/**',r=>{requests.add(r.request().url());return r.fulfill({status:200,contentType:'image/png',body:fs.readFileSync(path.join(__dirname,'fixtures','word-test.png'))})});
- await p.goto(url);await p.getByRole('button',{name:'Skip tour'}).click();
+ await p.goto(url);await p.getByRole('button',{name:'Skip tour'}).click();await p.waitForTimeout(700);
  await p.evaluate(async()=>{
   const repo=new KanoCore.Repository(),s=await repo.load(),template=s.notes[0],now=new Date().toISOString();
   const initial=s.notes.map(n=>({...n,archived:true}));s.notes=Array.from({length:1000},(_,i)=>{const key=String(i).padStart(4,'0'),text='A reusable idea '+key+' '+('Creative direction and film notes. '.repeat(30))+'unique-end-'+key;return {...template,id:'final-'+key,title:'Exhibit '+key,body:text,plain:text,document:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text}]}]},created:now,updated:now,space:'inbox',tags:[],itemType:i>=80&&i%4===0?'card':'document',...(i<80?{museumSource:{version:1,type:'link',url:'https://www.youtube.com/watch?v=KanoQA_'+key,preview:'ready',moments:[]}}:{}),favorite:false,archived:false,trashed:false,daily:null}});
@@ -41,7 +41,7 @@ const check=(label,value)=>{assert(value,label);console.log('PASS',label)};
   check('gallery stays in viewport at '+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('#collection').scrollWidth<=document.querySelector('#collection').clientWidth+1));
  }
  await p.setViewportSize({width:390,height:844});await p.locator('#library-search').fill('Exhibit 08');
- check('mobile card menu does not overlap the title',await p.locator('.museum-item').first().evaluate(el=>el.querySelector('.card-menu').getBoundingClientRect().bottom<=el.querySelector('.note-title').getBoundingClientRect().top+1));
+ check('mobile preview omits persistent ellipsis',await p.locator('.card-menu').count()===0);
  await p.waitForTimeout(350);await p.screenshot({path:path.join(__dirname,'../docs/kano-2-mobile-library.png')});
  await p.locator('#library-search').fill('unique-end-0999');await p.locator('.note-card').click();await p.locator('#note-title').waitFor({state:'visible'});
  await p.locator('.skip-link').focus();await p.keyboard.press('Enter');check('skip link targets visible reader',await p.evaluate(()=>document.activeElement.id==='main-content'));

@@ -16,11 +16,11 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
    const {c,p}=await login(i,true);
    assert.equal(await p.locator('.app.library-expanded').count(),1);assert.equal(await p.locator('.note-card').count(),0);
    await p.locator('.capture').click();await button(p,'New document').click();await p.locator('#note-title').fill('Private museum doc '+i);await p.locator('#note-body .tiptap').click();await p.keyboard.insertText('Owner-only content '+i);await button(p,'Return to reading').click();await synced(p);
-   await button(p,'Back to notes').click();await p.locator('#collection').waitFor({state:'visible'});await p.locator('.capture').click();await button(p,'Quick card').click();await p.locator('#quick-card-title').fill('Private museum card '+i);await p.locator('#quick-card-body').fill('Another owner-only thought '+i);await button(p,'Save card').click();await synced(p);await c.close();
+   await button(p,'Back to notes').click();await p.locator('#collection').waitFor({state:'visible'});await p.locator('.capture').click();await button(p,'Quick card').click();await p.locator('#quick-card-title').fill('Private museum card '+i);await p.locator('#quick-card-body').fill('Another owner-only thought '+i);await button(p,'Save card').click();await synced(p);await p.locator('#primary-nav [data-value=knotes]').click();await p.locator('.capture').click();await p.locator('#note-title').fill('Private K-note '+i);await button(p,'Return to reading').click();await synced(p);await c.close();
    const second=await login(i,false,i===1);const q=second.p;assert.equal(await q.locator('.note-card').count(),2);assert.equal(await q.locator('.kind-document').count(),1);assert.equal(await q.locator('.kind-card').count(),1);
    const titles=await q.locator('.note-card').evaluateAll(a=>a.map(x=>x.getAttribute('aria-label')).sort());assert.deepEqual(titles,['Private museum card '+i,'Private museum doc '+i]);
    if(i===1)await q.locator('.mobile-nav [data-value=knotes]').tap();else await q.locator('#primary-nav [data-value=knotes]').click();
-   assert.equal(await q.locator('.note-card').count(),1);assert.equal(await q.locator('.note-card').first().getAttribute('aria-label'),'Private museum doc '+i);await second.c.close();console.log('PASS default museum/account isolation and cross-device K-notes '+i)
+   assert.equal(await q.locator('.note-card').count(),1);assert.equal(await q.locator('.note-card').first().getAttribute('aria-label'),'Private K-note '+i);await second.c.close();console.log('PASS default museum/account isolation and cross-device K-notes '+i)
   }
   assert.deepEqual(errors,[]);console.log('PASS five simulated accounts, no runtime exceptions');
  }finally{await browser.close();demo.server.close()}

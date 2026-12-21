@@ -1,3 +1,4 @@
+import {validCollection,validSpaceEmoji} from './collections'
 import {validMemberships,validParent,validConnections} from './curation'
 import {type Snapshot,type Asset,MAX_MEDIA_BYTES} from './repository'
 import {identify,isAnimatedOther,MEDIA_LIMITS} from './media'
@@ -37,8 +38,8 @@ function validate(m:Manifest){
   need(!assetMap.has(a.id),'Duplicate media ID');assetMap.set(a.id,a)
  }
  need(m.assets.reduce((n,a)=>n+a.bytes+a.posterBytes,0)<=MAX_MEDIA_BYTES,'Backup exceeds the 100 MiB media limit')
- const spaces=w.spaces as {id:string;name:string;color:string;museumParent?:string|null}[]
- need(spaces.every(s=>obj(s)&&id(s.id)&&s.id!=='inbox'&&str(s.name,100)&&hex(s.color)&&validParent(s.museumParent,s.id))&&unique(spaces),'Invalid spaces')
+ const spaces=w.spaces as {id:string;name:string;color:string;museumParent?:string|null;museumEmoji?:string}[]
+ need(spaces.every(s=>obj(s)&&id(s.id)&&s.id!=='inbox'&&str(s.name,100)&&hex(s.color)&&validParent(s.museumParent,s.id)&&validSpaceEmoji(s.museumEmoji))&&unique(spaces),'Invalid spaces')
  const tags=w.tagLibrary as {key:string;name:string;color:string}[]
  need(tags.every(t=>obj(t)&&str(t.key,100)&&str(t.name,40)&&hex(t.color))&&new Set(tags.map(t=>t.key)).size===tags.length,'Invalid tag colors')
  const settings=w.settings
@@ -59,6 +60,7 @@ function validate(m:Manifest){
   need(n.museumPreview===undefined||n.deleted===true||validateMuseumPreview(n.museumPreview,n.museumSource),'Invalid source preview')
   need(n.museumTable===undefined||!n.deleted&&n.daily===null&&n.itemType!=='card'&&n.museumSource===undefined&&validateMuseumTable(n.museumTable),'Invalid museum table')
   need(validMemberships(n.museumSpaceIds)&&validConnections(n.museumConnections,n.id),'Invalid museum curation')
+  need(validCollection(n),'Invalid canonical collection')
   doc(n.document)
  }
  need(unique(w.notes),'Duplicate notes')
