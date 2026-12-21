@@ -5,7 +5,7 @@ import {validateDocument,emptyDocument} from './editor'
 import {images,markdown,plainText} from './projection'
 import {mediaCheck} from './backup'
 import {MEDIA_LIMITS} from './media'
-import {validateMuseumSource} from './museum-source'
+import {validateMuseumSource,validateMuseumPreview} from './museum-source'
 import {validMemberships,validParent,validConnections,mergeMemberships,mergeConnections,repairCuration} from './curation'
 import {validateMuseumTable,mergeMuseumTables} from './museum-table'
 const enc=new TextEncoder(),MIB=1048576
@@ -30,10 +30,11 @@ export function canonical(value:unknown):string{
 export const equal=(a:unknown,b:unknown)=>canonical(a)===canonical(b)
 export const digest=async(blob:Blob|Uint8Array<ArrayBuffer>)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',blob instanceof Blob?await blob.arrayBuffer():blob)),x=>x.toString(16).padStart(2,'0')).join('')
 const keyOf=(kind:SyncEntry['kind'],key:string)=>kind+':'+key
-const noteFields=['id','title','body','document','plain','created','updated','space','tags','favorite','archived','trashed','daily','deleted','itemType','museumSource','museumSpaceIds','museumConnections','museumTable'] as const
+const noteFields=['id','title','body','document','plain','created','updated','space','tags','favorite','archived','trashed','daily','deleted','itemType','museumSource','museumPreview','museumSpaceIds','museumConnections','museumTable'] as const
 function cleanNote(raw:NoteRecord):NoteRecord{
  const n={} as NoteRecord;for(const field of noteFields)if(raw[field]!==undefined)(n as Record<string,unknown>)[field]=raw[field]
  if(n.deleted===true)return {id:n.id,created:n.created,updated:n.updated,title:"",body:"",plain:"",document:emptyDocument(),space:"inbox",tags:[],favorite:false,archived:false,trashed:true,daily:null,deleted:true}
+ if(n.museumPreview&&!validateMuseumPreview(n.museumPreview,n.museumSource))delete n.museumPreview
  if(n.document){n.body=markdown(n.document);n.plain=plainText(n.document)}
  return n
 }
@@ -45,6 +46,7 @@ export function validateEntry(entry:SyncEntry):SyncEntry{
   need(id(p.id)&&entry.key===keyOf('note',String(p.id))&&str(p.title,1_000_000)&&str(p.body,MAX_RECORD_BYTES)&&date(p.created)&&date(p.updated)&&id(p.space)&&Array.isArray(p.tags)&&p.tags.length<=10000&&p.tags.every(t=>str(t,40)&&tagKey(t).length>0)&&['favorite','archived','trashed'].every(k=>typeof p[k]==='boolean')&&(p.daily===null||str(p.daily,10)&&/^\d{4}-\d{2}-\d{2}$/.test(p.daily))&&isObj(p.document),'Invalid cloud note')
   need(p.itemType===undefined||p.itemType==='document'||p.itemType==='card'&&p.daily===null,'Invalid library item type')
   need(p.museumSource===undefined||p.deleted===true||p.daily===null&&p.itemType!=='card'&&validateMuseumSource(p.museumSource),'Invalid museum source')
+  need(p.museumPreview===undefined||p.deleted===true||validateMuseumPreview(p.museumPreview,p.museumSource),'Invalid source preview')
   need(p.deleted===true||validMemberships(p.museumSpaceIds)&&validConnections(p.museumConnections,p.id),'Invalid museum curation')
   need(p.museumTable===undefined||p.deleted===true||p.daily===null&&p.itemType!=='card'&&p.museumSource===undefined&&validateMuseumTable(p.museumTable),'Invalid museum table')
   validateDocument((entry.payload as NoteRecord).document!)
@@ -109,7 +111,7 @@ export async function localEntries(snapshot:Snapshot,cache=new DescriptorCache()
  const result=[...mapEntries(records).values()];validateLibrary(result);return result
 }
 type MergeResult={entries:SyncEntry[];conflicts:number;metadataConflicts:number}
-const groups=[['title','body','document','plain'],['space'],['tags'],['favorite'],['archived','trashed'],['daily'],['itemType'],['museumSource'],['museumSpaceIds'],['museumConnections'],['museumTable']] as const
+const groups=[['title','body','document','plain'],['space'],['tags'],['favorite'],['archived','trashed'],['daily'],['itemType'],['museumSource'],['museumPreview'],['museumSpaceIds'],['museumConnections'],['museumTable']] as const
 const groupValue=(n:NoteRecord|undefined,group:readonly string[])=>n?group.map(k=>n[k]):undefined
 function mergeTags(b:string[],l:string[],r:string[]){
  const old=new Set(b.map(tagKey)),left=new Map(l.map(x=>[tagKey(x),x])),right=new Map(r.map(x=>[tagKey(x),x]))
@@ -136,6 +138,14 @@ export async function mergeEntries(base:SyncEntry[],local:SyncEntry[],remote:Syn
   if(previous){
    for(const group of groups){
     const old=groupValue(previous,group),lv=groupValue(left.payload,group),rv=groupValue(right.payload,group)
+    if(group[0]==='museumPreview'){
+     const a=left.payload.museumPreview,b=right.payload.museumPreview;
+     if(!a)continue;if(!b){merged.museumPreview=a;continue}
+     if(equal(lv,old)||equal(lv,rv))continue
+     if(equal(rv,old)){merged.museumPreview=a;continue}
+     const chosen=a.status==='disabled'?a:b.status==='disabled'?b:(a.checkedAt??0)>=(b.checkedAt??0)?a:b
+     merged.museumPreview={...chosen,titlePolicy:a.titlePolicy==='manual'||b.titlePolicy==='manual'?'manual':chosen.titlePolicy};continue
+    }
     if(equal(lv,old)||equal(lv,rv))continue
     if(equal(rv,old)){for(const k of group)(merged as Record<string,unknown>)[k]=left.payload[k];continue}
     if(group[0]==='tags'){merged.tags=mergeTags(previous.tags,left.payload.tags,right.payload.tags);continue}

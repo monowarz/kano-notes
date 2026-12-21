@@ -1,0 +1,98 @@
+Kano 1.10.0 QA log summary
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.10.0 check
+> tsc --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@1.10.0 build
+> node build-core.cjs && node tools/build.cjs
+
+Built Kano test and demo modules
+Kano 1.10.0 production build 469e421f055a912e 21 verified assets; public project not configured
+PASS release artifact: 469e421f055a912e 21 canonical, hash-verified assets, external modules, SRI, recovery isolated
+✔ valid private links pass sync validation, unsafe attributes and public share rejected (27.23494ms)
+ℹ tests 156
+ℹ pass 156
+ℹ fail 0
+ℹ duration_ms 2323.443732
+PASS 70 installed package manifests match the lockfile
+PASS clean lockfile dependency resolution
+
+Existing regression suites (candidates; release retried after version fix)
+transfer exit 0: TRANSFER CHECKS PASSED: 23
+museum-shell exit 0: PASS no JS exceptions
+browser exit 0: BROWSER CHECKS PASSED: 54
+connections exit 0: CONNECTION CHECKS PASSED: 29
+pwa exit 0: PWA CHECKS PASSED: 22
+hosting exit 0: HOSTING CHECKS PASSED: 10
+museum-sources exit 0: PASS no browser runtime errors
+standalone exit 0: PASS standalone file:// loads, saves, identifies preview mode and downloads valid .kano while entirely offline
+museum-account-shell exit 0: PASS five simulated accounts, no runtime exceptions
+sync exit 0: SYNC CHECKS PASSED: 24
+account exit 0: ACCOUNT CHECKS PASSED: 16
+refinement exit 0: PASS no page errors
+collaboration exit 0: COLLABORATION CHECKS PASSED: 31
+share exit 0: SHARE CHECKS PASSED: 39
+museum-curation exit 0: PASS no browser runtime errors
+public-beta exit 0: PASS no browser page errors
+release 0 (corrected version label; rerun)
+RELEASE CHECKS PASSED: 28
+museum-tables exit 0: PASS no runtime errors
+museum-foundation exit 0: PASS no browser page errors
+idea-studio exit 0: PASS no browser runtime errors
+museum-library exit 0: PASS no browser runtime errors
+
+Final dedicated source suite
+PASS offline capture and no outgoing request
+PASS canonical public address strips tracking and user title stays intact
+PASS desktop source and reflection arranged adjacent
+PASS Vimeo embeds only after user action
+PASS playing iframe survives read/edit transition
+PASS Studio is full workspace rather than modal
+PASS Studio Back preserves source
+PASS disabled preview never fetches
+PASS pasting an address opens capture without fetching
+PASS inline row rename persists
+PASS desktop row inspector opens
+PASS mobile calendar uses readable agenda
+PASS preview metadata synced to a second device
+PASS mobile source and reflection stack without overflow
+PASS older client omission preserves preview on server
+PASS no uncaught errors
+SOURCE INTELLIGENCE CHECKS PASSED
+
+Final original museum source regression suite
+PASS account 1 starts with an empty private library
+PASS offline link captured with editable reflection
+PASS no embedded player created without user action
+PASS online enrichment applies public title and author
+PASS timestamp opens official player with start seconds and intentional referrer
+PASS switching to writing preserves the running player
+PASS standalone GIF has an image asset in the document
+PASS PDF download keeps the original bytes
+PASS PDF type filter isolates PDF
+PASS image type filter isolates GIF
+PASS link type filter isolates source
+PASS provider filter excludes unrelated YouTube source
+PASS gallery renders local image thumbnail
+PASS account 2 starts with an empty private library
+PASS account 3 starts with an empty private library
+PASS account 4 starts with an empty private library
+PASS account 5 starts with an empty private library
+PASS account 1 sees only its own sources on a second device
+PASS private reflection and timestamp synced to another device
+PASS mobile reader fits viewport
+PASS mobile gallery fits viewport
+PASS PDF bytes synced unchanged to another device
+PASS account 2 sees only its own sources on a second device
+PASS account 2 reflection private and synced
+PASS account 3 sees only its own sources on a second device
+PASS account 3 reflection private and synced
+PASS account 4 sees only its own sources on a second device
+PASS account 4 reflection private and synced
+PASS account 5 sees only its own sources on a second device
+PASS account 5 reflection private and synced
+PASS old client editing reflection does not erase private original PDF
+PASS no browser runtime errors

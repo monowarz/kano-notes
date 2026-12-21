@@ -5,7 +5,8 @@ export function createStudioUI(ctx){
  const title='Idea studio',tabs=[['revisit','Revisit','Clock'],['related','Connections','Network'],['find','Find ideas','Search'],['reflect','Reflect','NotebookPen']]
  const label=x=>C.studioKindLabel(x),button=(text,a,extra='',klass='secondary',ico='')=>'<button type="button" class="'+klass+'" data-studio="'+a+'" '+extra+'>'+(ico?icon(ico):'')+esc(text)+'</button>'
  const options=(xs,v)=>xs.map(([id,name])=>'<option value="'+esc(id)+'" '+(id===v?'selected':'')+'>'+esc(name)+'</option>').join('')
- const active=()=>ctx.notes().filter(n=>!n.deleted&&!n.archived&&!n.trashed),get=id=>active().find(n=>n.id===id),opened=()=>modal.open&&modal.getAttribute('aria-label')===title
+ const active=()=>ctx.notes().filter(n=>!n.deleted&&!n.archived&&!n.trashed),get=id=>active().find(n=>n.id===id),opened=()=>!!page||modal.open&&modal.getAttribute('aria-label')===title
+ let page=null;function close(){if(page){page.hidden=true;page.replaceChildren();page=null;ctx.onPage?.(false);reset()}else if(opened())closeModal()}
  let index=null,tab='revisit',scope='',kind='all',anchor='',age='14',query='',searched=false,picked=[],skipped=new Set(),question='',reflectionTitle=null,draft='',includeDraft=false,availability='',modelStatus='',modelBusy=false,controller=null,epoch=0,loading=false
  const localModel=()=>globalThis.LanguageModel
  const modelCapable=()=>typeof localModel()?.availability==='function'&&typeof localModel()?.create==='function'
@@ -17,7 +18,7 @@ export function createStudioUI(ctx){
  function sourceData(){return C.studioSources(ctx.notes(),picked)}
  function open(fromItem=false){
   if(ctx.blocked())return
-  reset();tab=fromItem?'related':'revisit';age='14';anchor=fromItem&&ctx.current()&&get(ctx.current().id)?ctx.current().id:'';if(anchor)picked=[anchor]
+  close();reset();page=ctx.surface?.()||null;if(page){page.hidden=false;ctx.onPage?.(true)}tab=fromItem?'related':'revisit';age='14';anchor=fromItem&&ctx.current()&&get(ctx.current().id)?ctx.current().id:'';if(anchor)picked=[anchor]
   loading=true;const token=epoch;render();setTimeout(()=>{if(!opened()||token!==epoch)return;try{index=C.buildStudioIndex(ctx.notes());if(!index.byId.has(anchor))anchor=index.entries[0]?.id||'';loading=false;render()}catch{loading=false;notify('Could not build the local idea index',null,'error');render()}},30)
  }
  function refresh(){if(!opened())return;cancelModel();loading=true;const token=epoch;render();setTimeout(()=>{if(!opened()||token!==epoch)return;try{index=C.buildStudioIndex(ctx.notes());if(!index.byId.has(anchor))anchor=index.entries[0]?.id||'';picked=picked.filter(id=>get(id));loading=false;render()}catch{loading=false;notify('Could not refresh the local idea index',null,'error');render()}},30)}
@@ -52,7 +53,7 @@ export function createStudioUI(ctx){
  }
  function render(){
   const sources=sourceData()
-  openModal(modalHead(title)+'<div class="studio-shell"><div class="studio-intro"><span class="studio-emblem">'+icon('Network')+'</span><div><h2>Make something of what you know.</h2><p>Revisit, connect and reflect on your private Library.</p></div><span class="studio-local">'+icon('ShieldCheck')+' On-device</span></div><div class="studio-tabs" role="group" aria-label="Idea studio views">'+tabs.map(([id,name,ico])=>'<button data-studio="tab" data-value="'+id+'" aria-pressed="'+(tab===id)+'">'+icon(ico)+'<span>'+name+'</span></button>').join('')+'</div><div class="studio-body">'+(loading?'<div class="studio-loading" role="status">'+icon('RefreshCw')+' Building your local index…</div>':!index?empty('Index unavailable','Try refreshing your Library index.',button('Refresh','refresh','','secondary','RefreshCw')):tab==='revisit'?revisit():tab==='related'?related():tab==='find'?find():reflect())+'</div><div class="studio-shelf"><div class="studio-shelf-top"><div><strong>Starting points</strong><span>'+sources.length+' / 4</span></div>'+(tab!=='reflect'?button('Reflect','tab','data-value="reflect"','primary','NotebookPen'):'')+'</div><div class="studio-chips">'+(sources.length?sources.map(s=>'<button class="studio-selected" data-studio="pick" data-id="'+esc(s.id)+'" title="Remove '+esc(s.title)+'"><span>'+esc(s.title)+'</span>'+icon('X')+'</button>').join(''):'<span class="studio-muted">Select items to bring them together.</span>')+'</div></div><div class="studio-footer"><span>'+icon('ShieldCheck')+' '+(index?index.indexed+' of '+index.total+' active items indexed locally':'No text sent to a server')+'</span>'+button('Refresh index','refresh','','studio-secondary','RefreshCw')+'</div></div>',title)
+  const markup='<div class="studio-shell"><div class="studio-intro"><span class="studio-emblem">'+icon('Network')+'</span><div><h2>Make something of what you know.</h2><p>Revisit, connect and reflect on your private Library.</p></div><span class="studio-local">'+icon('ShieldCheck')+' On-device</span></div><div class="studio-tabs" role="group" aria-label="Idea studio views">'+tabs.map(([id,name,ico])=>'<button data-studio="tab" data-value="'+id+'" aria-pressed="'+(tab===id)+'">'+icon(ico)+'<span>'+name+'</span></button>').join('')+'</div><div class="studio-body">'+(loading?'<div class="studio-loading" role="status">'+icon('RefreshCw')+' Building your local index…</div>':!index?empty('Index unavailable','Try refreshing your Library index.',button('Refresh','refresh','','secondary','RefreshCw')):tab==='revisit'?revisit():tab==='related'?related():tab==='find'?find():reflect())+'</div><div class="studio-shelf"><div class="studio-shelf-top"><div><strong>Starting points</strong><span>'+sources.length+' / 4</span></div>'+(tab!=='reflect'?button('Reflect','tab','data-value="reflect"','primary','NotebookPen'):'')+'</div><div class="studio-chips">'+(sources.length?sources.map(s=>'<button class="studio-selected" data-studio="pick" data-id="'+esc(s.id)+'" title="Remove '+esc(s.title)+'"><span>'+esc(s.title)+'</span>'+icon('X')+'</button>').join(''):'<span class="studio-muted">Select items to bring them together.</span>')+'</div></div><div class="studio-footer"><span>'+icon('ShieldCheck')+' '+(index?index.indexed+' of '+index.total+' active items indexed locally':'No text sent to a server')+'</span>'+button('Refresh index','refresh','','studio-secondary','RefreshCw')+'</div></div>';if(page){page.innerHTML='<div class="studio-page-header"><button class="icon-btn" data-action="sidebar" aria-label="Open navigation">'+icon('Menu')+'</button><h1>Idea studio</h1><button class="secondary" data-studio="close">'+icon('ChevronLeft')+' Back</button></div>'+markup;hydrate(page)}else openModal(modalHead(title)+markup,title)
  }
  function setStatus(message){modelStatus=message;const p=$('studio-model-status');if(p)p.textContent=message}
  async function checkModel(){
@@ -79,16 +80,17 @@ export function createStudioUI(ctx){
   finally{try{session?.destroy()}catch{}if(token===epoch){modelBusy=false;controller=null;if(opened())render()}}
  }
  function readFields(){const q=$('studio-model-question'),d=$('studio-model-draft'),ch=$('studio-include-draft');if(q)question=q.value.slice(0,200);if(d)draft=d.value.slice(0,C.STUDIO_LIMITS.modelDraft);if(ch)includeDraft=ch.checked}
- modal.addEventListener('click',e=>{
+ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-studio]');if(!b||!opened()||ctx.blocked())return
   const a=b.dataset.studio,id=b.dataset.id
-  if(a==='tab'){readFields();if(modelBusy)cancelModel();tab=b.dataset.value;render()}
+  if(a==='close'){close()}
+  else if(a==='tab'){readFields();if(modelBusy)cancelModel();tab=b.dataset.value;render()}
   else if(a==='refresh'){refresh()}
   else if(a==='pick'){toggle(id)}
   else if(a==='skip'){skipped.add(id);render()}
   else if(a==='reset-skips'){skipped.clear();render()}
   else if(a==='focus'){if(index?.byId.has(id)){anchor=id;tab='related';render()}else notify('Item not in the bounded index',null,'error')}
-  else if(a==='open'){if(get(id)){closeModal();ctx.open(id)}else notify('Item no longer available',null,'error')}
+  else if(a==='open'){if(get(id)){close();ctx.open(id)}else notify('Item no longer available',null,'error')}
   else if(a==='connect'){if(get(anchor)&&get(id)&&index&&!index.links.get(anchor)?.has(id)&&ctx.connect(anchor,id)){index=C.buildStudioIndex(ctx.notes());render()}}
   else if(a==='check-model'){readFields();void checkModel()}
   else if(a==='generate'){readFields();void generate()}
@@ -96,17 +98,17 @@ export function createStudioUI(ctx){
   else if(a==='create'){
    readFields();const sources=sourceData(),k=sources.length>1?'mixed':sources[0]?.kind||'none',name=$('studio-reflection-title')?.value.trim().slice(0,180)||'Reflection'
    const document=C.studioReflection(sources,C.studioPrompts(k),includeDraft?draft:'')
-   ctx.create(name,document)
+   close();ctx.create(name,document)
   }
  })
- modal.addEventListener('change',e=>{if(!opened()||ctx.blocked())return;const el=e.target
+ document.addEventListener('change',e=>{if(!opened()||ctx.blocked())return;const el=e.target
   if(el.id==='studio-anchor'){anchor=el.value;render()}
   else if(el.id==='studio-scope'){scope=el.value;render()}
   else if(el.id==='studio-kind'){kind=el.value;render()}
   else if(el.id==='studio-age'){age=el.value;render()}
   else if(el.id==='studio-include-draft')includeDraft=el.checked
  })
- modal.addEventListener('input',e=>{if(!opened())return;if(e.target.id==='studio-query')query=e.target.value.slice(0,200);else if(e.target.id==='studio-reflection-title')reflectionTitle=e.target.value.slice(0,180);else if(e.target.id==='studio-model-question')question=e.target.value.slice(0,200);else if(e.target.id==='studio-model-draft')draft=e.target.value.slice(0,C.STUDIO_LIMITS.modelDraft)})
- modal.addEventListener('submit',e=>{if(e.target.id!=='studio-search-form'||!opened())return;e.preventDefault();if(ctx.blocked())return;query=$('studio-query').value.trim();searched=!!query;render()})
- return {open}
+ document.addEventListener('input',e=>{if(!opened())return;if(e.target.id==='studio-query')query=e.target.value.slice(0,200);else if(e.target.id==='studio-reflection-title')reflectionTitle=e.target.value.slice(0,180);else if(e.target.id==='studio-model-question')question=e.target.value.slice(0,200);else if(e.target.id==='studio-model-draft')draft=e.target.value.slice(0,C.STUDIO_LIMITS.modelDraft)})
+ document.addEventListener('submit',e=>{if(e.target.id!=='studio-search-form'||!opened())return;e.preventDefault();if(ctx.blocked())return;query=$('studio-query').value.trim();searched=!!query;render()})
+ return {open,close}
 }

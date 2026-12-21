@@ -3,7 +3,7 @@ import {type Snapshot,type Asset,MAX_MEDIA_BYTES} from './repository'
 import {identify,isAnimatedOther,MEDIA_LIMITS} from './media'
 import {validateDocument} from './editor'
 import {validateMuseumTable} from './museum-table'
-import {validateMuseumSource} from './museum-source'
+import {validateMuseumSource,validateMuseumPreview} from './museum-source'
 import {type JSONContent} from '@tiptap/core'
 const MAGIC='KANO3B01', HEADER=44, MANIFEST_LIMIT=32*1024*1024
 const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true})
@@ -56,6 +56,7 @@ function validate(m:Manifest){
   need(typeof n.favorite==='boolean'&&typeof n.archived==='boolean'&&typeof n.trashed==='boolean'&&(n.daily===null||typeof n.daily==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(n.daily)),'Invalid note metadata')
   need(n.itemType===undefined||n.itemType==='document'||n.itemType==='card'&&n.daily===null,'Invalid library item type')
   need(n.museumSource===undefined||!n.deleted&&n.daily===null&&n.itemType!=='card'&&validateMuseumSource(n.museumSource),'Invalid museum source')
+  need(n.museumPreview===undefined||n.deleted===true||validateMuseumPreview(n.museumPreview,n.museumSource),'Invalid source preview')
   need(n.museumTable===undefined||!n.deleted&&n.daily===null&&n.itemType!=='card'&&n.museumSource===undefined&&validateMuseumTable(n.museumTable),'Invalid museum table')
   need(validMemberships(n.museumSpaceIds)&&validConnections(n.museumConnections,n.id),'Invalid museum curation')
   doc(n.document)

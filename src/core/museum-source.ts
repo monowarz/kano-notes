@@ -1,7 +1,9 @@
+import {classifyPublicSource,safePreviewImage,previewPlan,embedSource,suggestedSourceTitle} from '../source-providers.mjs'
+export {safePreviewImage,previewPlan,embedSource,suggestedSourceTitle}
 // Versioned metadata is deliberately additive: older clients still see the reflection as a document.
 export const MAX_PDF_BYTES=1024*1024
 export const MAX_MOMENTS=100
-export type Provider='youtube'|'instagram'|'tiktok'|'x'|'web'
+export type Provider='youtube'|'instagram'|'tiktok'|'x'|'vimeo'|'reddit'|'linkedin'|'threads'|'facebook'|'github'|'medium'|'web'
 export type Moment={id:string;seconds:number;text:string}
 export type MuseumSource=
  | {version:1;type:'link';url:string;preview:'pending'|'ready'|'manual';author?:string;moments:Moment[]}
@@ -14,14 +16,14 @@ export function parseSourceURL(value:string){
  try{u=new URL(value.trim())}catch{throw Error('Enter a complete https:// or http:// link.')}
  if(!['https:','http:'].includes(u.protocol)||u.username||u.password||!u.hostname||u.href.length>2048)throw Error('Only ordinary HTTP or HTTPS links are supported.')
  const host=u.hostname.toLowerCase(),path=u.pathname.split('/').filter(Boolean)
- let provider:Provider='web',videoId:string|undefined
+ let provider=classifyPublicSource(u) as Provider,videoId:string|undefined
  if(youtubeHosts.has(host)&&!u.port){provider='youtube';const id=host==='youtu.be'?path[0]:u.pathname==='/watch'?u.searchParams.get('v'):['shorts','embed','live'].includes(path[0])?path[1]:null;if(id&&/^[A-Za-z0-9_-]{11}$/.test(id))videoId=id}
  else if(['instagram.com','www.instagram.com'].includes(host))provider='instagram'
  else if(['tiktok.com','www.tiktok.com','vm.tiktok.com','vt.tiktok.com'].includes(host))provider='tiktok'
  else if(['x.com','www.x.com','twitter.com','www.twitter.com','mobile.twitter.com'].includes(host))provider='x'
  return {url:u.href,host,provider,videoId}
 }
-export const providerLabel=(p:Provider)=>({youtube:'YouTube',instagram:'Instagram',tiktok:'TikTok',x:'X',web:'Website'})[p]
+export const providerLabel=(p:Provider)=>({youtube:'YouTube',instagram:'Instagram',tiktok:'TikTok',x:'X',vimeo:'Vimeo',reddit:'Reddit',linkedin:'LinkedIn',threads:'Threads',facebook:'Facebook',github:'GitHub',medium:'Medium',web:'Website'})[p]
 export const defaultSourceTitle=(url:string)=>{const p=parseSourceURL(url);return p.provider==='web'?p.host:providerLabel(p.provider)+(p.videoId?' video':' link')}
 export const sourceThumbnail=(s:Extract<MuseumSource,{type:'link'}>)=>{const p=parseSourceURL(s.url);return p.videoId&&s.preview!=='manual'?'https://i.ytimg.com/vi/'+p.videoId+'/hqdefault.jpg':null}
 export const youtubeEmbed=(url:string,seconds=0)=>{const p=parseSourceURL(url);if(!p.videoId)throw Error('This link is not an embeddable YouTube video.');return 'https://www.youtube-nocookie.com/embed/'+p.videoId+(seconds?'?start='+Math.min(359999,Math.max(0,Math.floor(seconds))):'')}
@@ -56,4 +58,20 @@ export function validateMuseumSource(value:unknown):value is MuseumSource{
   if(value.type==='pdf'){if(!only(value,['version','type','filename','data'])||!filename(value.filename)||typeof value.data!=='string')return false;pdfBytes(value.data);return true}
  }catch{return false}
  return false
+}
+
+
+// Kept separate from the original v1 source envelope so old releases can still read it.
+export type MuseumPreview={version:1;url:string;status:'pending'|'ready'|'unavailable'|'disabled';titlePolicy:'auto'|'manual';title?:string;author?:string;description?:string;thumbnail?:string;attempts?:number;retryAt?:number;checkedAt?:number}
+export function validateMuseumPreview(value:unknown,source:unknown):value is MuseumPreview{
+ if(!isObj(value)||!validateMuseumSource(source)||source.type!=='link'||value.version!==1||value.url!==source.url||!only(value,['version','url','status','titlePolicy','title','author','description','thumbnail','attempts','retryAt','checkedAt']))return false
+ if(!['pending','ready','unavailable','disabled'].includes(String(value.status))||!['auto','manual'].includes(String(value.titlePolicy)))return false
+ if(value.status==='ready'&&!string(value.title,200))return false
+ if(value.status==='disabled'&&['title','author','description','thumbnail'].some(k=>value[k]!==undefined))return false
+ if((value.title!==undefined&&!string(value.title,200))||(value.author!==undefined&&!string(value.author,200))||(value.description!==undefined&&!string(value.description,1000))||(value.thumbnail!==undefined&&(typeof value.thumbnail!=='string'||safePreviewImage(value.thumbnail)!==value.thumbnail)))return false
+ return ['attempts','retryAt','checkedAt'].every(k=>value[k]===undefined||Number.isSafeInteger(value[k])&&Number(value[k])>=0&&Number(value[k])<=(k==='attempts'?3:8640000000000000))
+}
+export function sourcePreviewThumbnail(source:Extract<MuseumSource,{type:'link'}>,meta?:MuseumPreview){
+ if(validateMuseumPreview(meta,source)){if(meta.status==='disabled')return null;return meta.thumbnail||((meta.status==='pending'||meta.status==='ready')?sourceThumbnail(source):null)}
+ return sourceThumbnail(source)
 }

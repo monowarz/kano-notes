@@ -3,7 +3,7 @@ import type {JSONContent} from '@tiptap/core'
 import {noteConnections,validNoteTarget} from './connections'
 import {plainText} from './projection'
 import {tableValueText,validateMuseumTable} from './museum-table'
-import {validateMuseumSource} from './museum-source'
+import {validateMuseumSource,validateMuseumPreview} from './museum-source'
 
 export const STUDIO_LIMITS={items:1500,characters:12000,terms:400,sources:4,excerpt:280,query:200,modelExcerpt:900,modelDraft:4000}
 const DAY=86400000
@@ -26,6 +26,7 @@ export function studioText(n:NoteRecord){
  const source=n.museumSource
  if(source?.type==='link'){
   if(source.author)parts.push(source.author.slice(0,200))
+  if(validateMuseumPreview(n.museumPreview,source))parts.push([n.museumPreview.title,n.museumPreview.author,n.museumPreview.description].filter(Boolean).join(' · '))
   try{parts.push(new URL(source.url).hostname)}catch{}
   if(Array.isArray(source.moments))for(const m of source.moments.slice(0,40))if(typeof m.text==='string')parts.push(m.text.slice(0,250))
  }else if((source?.type==='image'||source?.type==='pdf')&&typeof source.filename==='string')parts.push(source.filename)

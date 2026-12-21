@@ -1,6 +1,6 @@
-# Kano 1.9.0 — Museum Rearchitecture
+# Kano 1.10.0 — Source Intelligence & Curation
 
-**Start here:** [MUSEUM-FINALIZATION-PHASE1-UPDATE.md](MUSEUM-FINALIZATION-PHASE1-UPDATE.md). This release reorganizes the workspace around a museum-first Library and a dedicated K-notes writing view. No new database migration. If upgrading from before 1.8, complete the earlier SQL migrations and verification first.
+**Start here:** [MUSEUM-FINALIZATION-PHASE2-UPDATE.md](MUSEUM-FINALIZATION-PHASE2-UPDATE.md). Run the additive 10-SOURCE-PREVIEWS.sql migration before deploying. Existing accounts, documents, user data and deployment configuration are retained.
 
 ## Earlier: Kano 1.8.0 — Public Beta & Release Readiness
 
