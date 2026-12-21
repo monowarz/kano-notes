@@ -6,7 +6,7 @@ const read=name=>fs.readFileSync(path.join(root,name),'utf8')
 const write=(name,data)=>{const p=path.join(tmp,name);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data)}
 const sha=bytes=>'sha256-'+crypto.createHash('sha256').update(bytes).digest('base64')
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const csp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://i.vimeocdn.com https://pbs.twimg.com https://media.licdn.com https://upload.wikimedia.org https://opengraph.githubassets.com https://avatars.githubusercontent.com https://images.unsplash.com https://miro.medium.com https://i.redd.it https://preview.redd.it https://static01.nyt.com https://ichef.bbci.co.uk https://cdn.bsky.app https://p16-sign.tiktokcdn-us.com https://p16-sign-va.tiktokcdn.com https://p16-sign-sg.tiktokcdn.com https://p16-sign.tiktokcdn.com; font-src 'self' data:; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.tiktok.com"
+const csp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://monowar.eu.org https://i.ytimg.com https://i.vimeocdn.com https://pbs.twimg.com https://media.licdn.com https://upload.wikimedia.org https://opengraph.githubassets.com https://avatars.githubusercontent.com https://images.unsplash.com https://miro.medium.com https://i.redd.it https://preview.redd.it https://static01.nyt.com https://ichef.bbci.co.uk https://cdn.bsky.app https://p16-sign.tiktokcdn-us.com https://p16-sign-va.tiktokcdn.com https://p16-sign-sg.tiktokcdn.com https://p16-sign.tiktokcdn.com; font-src 'self' data:; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.tiktok.com"
 const {publicConfig}=require('./public-config.cjs')
 const manifest={id:"./",name:"Kano",short_name:"Kano",description:"Your ideas, made possible.",start_url:"./",scope:"./",display:"standalone",background_color:"#F5F0E7",theme_color:"#F5F0E7",lang:"en",icons:[{src:"icons/kano-192.png",sizes:"192x192",type:"image/png",purpose:"any"},{src:"icons/kano-512.png",sizes:"512x512",type:"image/png",purpose:"any"},{src:"icons/kano-maskable-512.png",sizes:"512x512",type:"image/png",purpose:"maskable"}]}
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.isDirectory()?walk(path.join(dir,x.name)):[path.join(dir,x.name)]).sort()}
@@ -43,7 +43,7 @@ function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.
  const template=read('pwa/sw-template.js')
  const version=crypto.createHash('sha256').update(JSON.stringify(files)+template).digest('hex').slice(0,16)
  write('sw.js',template.replace('__BUILD__',version).replace('__FILES__',JSON.stringify(files)))
- write('release.json',JSON.stringify({version:'2.1.0',build:version,files,entry:main,style},null,2)+'\n')
+ write('release.json',JSON.stringify({version:'2.2.0',build:version,files,entry:main,style},null,2)+'\n')
  // Standalone review only: not the production build, no cloud or PWA.
  const pv=await esbuild.build({...opts,define:{__KANO_PUBLIC_CONFIG__:'null'},entryPoints:['src/main.ts'],format:'iife',write:false})
  let inlineCSS=read('src/styles.css').replace(/url\(\.\.\/assets\/([^)]*\.woff)\)/g,(_,name)=>'url(data:font/woff;base64,'+fs.readFileSync(path.join(root,'assets',name)).toString('base64')+')')
@@ -56,5 +56,5 @@ function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.
  fs.writeFileSync(path.join(root,'previews/Kano-Mobile-Preview.html'),read('tools/mobile-preview-template.html').replace('APP_SOURCE',()=>esc(standalone)))
  // Do not destroy a good dist until all output is ready.
  fs.rmSync(dist,{recursive:true,force:true});fs.renameSync(tmp,dist)
- console.log('Kano 2.1.0 production build',version,files.length,'verified assets; public project',config?'configured':'not configured')
+ console.log('Kano 2.2.0 production build',version,files.length,'verified assets; public project',config?'configured':'not configured')
 })().catch(e=>{fs.rmSync(tmp,{recursive:true,force:true});console.error(e.message);process.exitCode=1})

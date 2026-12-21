@@ -22,9 +22,18 @@ function metadata(data,p){
  let desc=clean(data.description,600),title=clean(data.title,200),author=clean(data.author_name||data.author,200)
  if(p.provider==='x'&&typeof data.html==='string'){const post=data.html.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1];if(post)desc=textOnly(post,600);if(!title&&desc)title=desc.slice(0,200)}
  if(!title&&p.provider==='tiktok'&&desc)title=desc.slice(0,200)
- const thumbnail=safePreviewImage(data.thumbnail_url||data.thumbnail);
- // Login/error pages aren't actual source metadata.
- if(/^(?:log ?in|sign ?in|login|just a moment|access denied|attention required|page not found|instagram|facebook|reddit|linkedin|tiktok)(?:\s*[-|·].*)?$/i.test(title))title=''
+ let thumbnail=null;try{const raw=data.thumbnail_url||data.thumbnail;if(typeof raw==='string'&&raw)thumbnail=safePreviewImage(new URL(raw,p.canonical).href)}catch{}
+ // A sign-in or challenge response is not the post, even with generic OG fields.
+ if(/^(?:log ?in|sign ?in|login|just a moment|access denied|attention required|page not found|security check|challenge required)(?:\s*[-|·:].*)?$/i.test(title)
+   || /^(?:log in|sign up|sign in) (?:to|for|or) (?:instagram|facebook|reddit|linkedin|tiktok|see|view|continue)/i.test(title))return {title:'',author:'',description:'',provider:p.provider};
+ const generic=/^(?:instagram|facebook|reddit|linkedin|tiktok|threads|x|twitter)(?:\s*[-|·].*)?$/i.test(title);
+ if(generic)title='';
+ // Real captions can appear in the public Open Graph description, rather than title.
+ if(!title&&p.provider==='instagram'&&/\b(?:likes?|comments?)\b[\s\S]{0,200}\bon Instagram\b/i.test(desc)){
+  const caption=desc.match(/\bon Instagram\b[^:]{0,120}:\s*(.+)/i)?.[1]?.trim().replace(/^[“"']|[”"']$/g,'');
+  if(caption)title=clean(caption,200)
+ }
+ if(generic&&!title&&/^(?:create an account|log in|sign up|sign in|welcome to|join|connect with|see instagram)/i.test(desc))return {title:'',author:'',description:'',provider:p.provider};
  return {title,author,description:desc,...(thumbnail?{thumbnail}:{}),provider:p.provider}
 }
 const bucket=new Map();function rateAllowed(ip,now=Date.now()){

@@ -2,6 +2,7 @@
   "name": "kano",
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
+  "compatibility_flags": ["fetch_redirect_error"],
   "assets": {
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",

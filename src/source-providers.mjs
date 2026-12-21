@@ -20,7 +20,7 @@ export const classifyPublicSource=u=>{
  for(const [k,h] of Object.entries(hosts))if(h.includes(host))return k
  return 'web'
 }
-export const previewImageHosts=['i.ytimg.com','i.vimeocdn.com','pbs.twimg.com','media.licdn.com','upload.wikimedia.org','opengraph.githubassets.com','avatars.githubusercontent.com','images.unsplash.com','miro.medium.com','i.redd.it','preview.redd.it','static01.nyt.com','ichef.bbci.co.uk','cdn.bsky.app','p16-sign.tiktokcdn-us.com','p16-sign-va.tiktokcdn.com','p16-sign-sg.tiktokcdn.com','p16-sign.tiktokcdn.com']
+export const previewImageHosts=['monowar.eu.org','i.ytimg.com','i.vimeocdn.com','pbs.twimg.com','media.licdn.com','upload.wikimedia.org','opengraph.githubassets.com','avatars.githubusercontent.com','images.unsplash.com','miro.medium.com','i.redd.it','preview.redd.it','static01.nyt.com','ichef.bbci.co.uk','cdn.bsky.app','p16-sign.tiktokcdn-us.com','p16-sign-va.tiktokcdn.com','p16-sign-sg.tiktokcdn.com','p16-sign.tiktokcdn.com']
 export const safePreviewImage=value=>{
  try{if(typeof value!=='string'||value.length>2048||/[\u0000-\u0020\u007f]/.test(value))return null;const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port||!previewImageHosts.includes(u.hostname)||/\.(svg|svgz)(?:$|\/)/i.test(u.pathname))return null;u.hash='';return u.href}catch{return null}
 }
@@ -50,6 +50,9 @@ export function previewPlan(value){
  if(p==='medium'&&(m=path.match(/^\/@([A-Za-z0-9_.-]{1,80})\/([A-Za-z0-9_-]{4,230})\/?$/))){canonical='https://medium.com/@'+m[1]+'/'+m[2];return plan(p,canonical,canonical,'html')}
  // Exact, well-known public publishers. Not an arbitrary HTML forwarding service.
  const publicDocs={
+  'monowar.eu.org':/^\/(?:[a-z0-9-]+\/?|index\.html)?$/i,
+  'arxiv.org':/^\/abs\/(?:[a-z.-]+\/)?[0-9.]{4,20}(?:v[0-9]+)?$/,
+  'www.npr.org':/^\/\d{4}\/\d{2}\/\d{2}\/[a-z0-9_-]{1,80}(?:\/[a-z0-9-]{1,160})?\/?$/i,
   'en.wikipedia.org':/^\/wiki\/[A-Za-z0-9_%().,-]{1,480}$/,
   'developer.mozilla.org':/^\/en-US\/docs\/[A-Za-z0-9_/%.-]{1,480}$/,
   'www.bbc.com':/^\/news\/articles\/[a-z0-9]{5,30}\/?$/,

@@ -72,6 +72,6 @@ export function validateMuseumPreview(value:unknown,source:unknown):value is Mus
  return ['attempts','retryAt','checkedAt'].every(k=>value[k]===undefined||Number.isSafeInteger(value[k])&&Number(value[k])>=0&&Number(value[k])<=(k==='attempts'?3:8640000000000000))
 }
 export function sourcePreviewThumbnail(source:Extract<MuseumSource,{type:'link'}>,meta?:MuseumPreview){
- if(validateMuseumPreview(meta,source)){if(meta.status==='disabled')return null;return meta.thumbnail||((meta.status==='pending'||meta.status==='ready')?sourceThumbnail(source):null)}
+ if(validateMuseumPreview(meta,source)){if(meta.status==='disabled')return null;return meta.thumbnail||sourceThumbnail({...source,preview:'ready'})}
  return sourceThumbnail(source)
 }

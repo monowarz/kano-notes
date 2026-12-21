@@ -1,3 +1,5 @@
+> **Existing Kano installations, v2.2.0:** follow [KANO-2.2-MUSEUM.md](KANO-2.2-MUSEUM.md) for the additive preview guard migration 12. Do not repeat the initial database setup below.
+
 # Kano 1.1 | Optional cloud setup (free-tier path)
 
 **Read this before attaching real notes.** The frontend, SQL and client integration tests are included. No real Supabase project, database execution, email sender or production security audit has been performed. A live test with disposable accounts is mandatory before relying on the cloud, sharing or collaboration. Local-only use requires none of this.

@@ -1,7 +1,7 @@
 {
   "name": "kano-notes",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "commonjs",
   "scripts": {
     "build": "node build-core.cjs && node tools/build.cjs",
@@ -34,7 +34,8 @@
     "test:museum-shell": "node tests/museum-shell.test-runner.cjs",
     "test:museum-account-shell": "node tests/museum-account-shell.test-runner.cjs",
     "test:source-intelligence": "node tests/source-intelligence.test-runner.cjs",
-    "test:finalization": "node tests/finalization.test-runner.cjs"
+    "test:finalization": "node tests/finalization.test-runner.cjs",
+    "test:museum-polish": "node tests/museum-polish.test-runner.cjs"
   },
   "dependencies": {
     "@tiptap/core": "3.35.2",

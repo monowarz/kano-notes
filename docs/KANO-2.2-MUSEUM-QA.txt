@@ -1,0 +1,28 @@
+KANO 2.2.0 | MUSEUM EXPERIENCE QA
+Date: December 21, 2026
+
+Clean source installation: npm ci succeeded, 70 packages installed. Installed lockfile check: 70 manifests match. TypeScript check: pass. Clean production artifact: 3a8bba030f8521e8, 21 canonical hash-verified assets, external JavaScript/CSS, SRI and independent recovery. Production dependency audit: 0 vulnerabilities at test time. Final unit suite: 165 passed, 0 failed. The final incremental worker-only patch adds public-caption fallback and login-page rejection, covered by the unit tests; the built frontend artifact is unchanged.
+
+NEW PHASE 2 BROWSER SUITE (clean installation): passed.
+- Real workspace tour highlights, guided action, pause/resume without unwanted samples.
+- Public title and preview cover, failed refresh preserves title and YouTube thumbnail, reopen preserves saved metadata.
+- Connection drawer, add/undo, follow connection and return.
+- Masonry has different row starts and no overlapping cards or horizontal overflow at 320, 390, 768, 1024, 1440, 1920 pixels.
+- No uncaught runtime errors.
+The browser routes use deterministic fixture metadata/images to simulate provider success/failure; they are not production network checks.
+
+CLEAN SOURCE-INTELLIGENCE BROWSER SUITE: passed.
+Offline capture, no outgoing request before reconnection, canonical URL strips tracking, manual title stays intact, watch on user action, iframe survives edit mode, contextual reflection prompts replace main Studio navigation, disabled previews don't fetch, paste capture, row rename/inspector, mobile calendar, second-device preview sync, old-client omission preserves preview, no page errors.
+
+CLEAN LARGE GALLERY / FINALIZATION SUITE: passed (two runs).
+1,000 records, 80 mounted items, lazy loading, search across complete content, bounded excerpts, keyboard context menu and focus, skip link, no overflow at 320/360/390/430/768/1024/1440/1920, edited content persists after reload, no browser errors. Warm reload measured 1.38 and 1.86 seconds during local concurrent headless testing; not a production benchmark.
+
+Other regression suites completed on Phase 2 builds: standalone, browser, PWA, hosting, account gateway, everyday refinement, museum foundation, museum shell, five-account museum account shell, museum library, sources, curation, tables, Idea Studio, public beta, transfer, connections (29 checks), sync (24), sharing (39), collaboration (31), release hardening (28). Tests include five simulated isolated workspaces, offline edits, separate devices, private source/media sync and old-client metadata preservation. All 24 named browser regression suites completed successfully across successive Phase 2 builds and the clean installation, not one uninterrupted full final CI invocation. The normal release workflow still runs all regression suites before uploading/deploying. No tests removed or disabled.
+
+REAL PUBLIC METADATA: direct curl GET and local worker parser supplied with actual returned payload.
+https://monowar.eu.org/ -> HTTP 200, "Film, design & creative technology | Mohtashim Monowar", https://monowar.eu.org/images/social-card.jpg (HTTP 200 JPEG).
+https://www.youtube.com/watch?v=jNQXAC9IVRw -> official public oEmbed HTTP 200, "Me at the zoo", jawed, https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg (HTTP 200).
+This does not test Cloudflare production fetch behavior or guarantee public access to every social media post. Instagram caption/login fallback tested using explicit synthetic HTML fixtures. No credentials, bypass, arbitrary proxy or paid API.
+
+LIMITATIONS / RELEASE GATE
+No production deployment, Supabase SQL execution, actual email registration, production five-user sync, or physical iOS/Android device verification performed here. SQL 12 includes a transactional trigger probe; run it before deploying. User must verify actual production rollout and test separate real accounts. Remote images/video may require connectivity; optional user-inserted covers use existing private Kano media. Free provider quotas and public metadata restrictions apply. Phase 3 canvas and Chrome extension not included.

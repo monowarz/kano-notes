@@ -1,4 +1,4 @@
-> **Current release: Kano 2.1.0.** Existing installations: follow [KANO-2.1-FOUNDATIONS.md](KANO-2.1-FOUNDATIONS.md) before deploying, including SQL migration 11. The remaining document describes the earlier installation baseline.
+> **Current release: Kano 2.2.0.** Existing installations: follow [KANO-2.2-MUSEUM.md](KANO-2.2-MUSEUM.md) before deploying, including SQL migration 12 (and 11 if not already applied). The remaining document describes the earlier installation baseline.
 
 # Kano 2.0 — Start here
 

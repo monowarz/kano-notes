@@ -47,12 +47,14 @@
     <div class="document-scroll" id="document-scroll">
       <div class="document" id="document"></div>
     </div>
+    <button id="connection-dock" class="connection-dock" data-action="connections" aria-label="Explore item connections" hidden><i data-icon="Link2"></i></button>
     <button id="mode-fab" class="mode-fab" data-action="toggle-mode" aria-label="Edit note" title="Edit note" hidden><i data-icon="PencilLine"></i></button>
     <footer class="workspace-footer"><div class="save-status" role="status" aria-live="polite" id="save-status"><i data-icon="CheckCircle2"></i><span>Saved locally</span></div><div class="reading-stats" id="reading-stats"></div></footer>
   </main>
   <aside id="inspector" class="inspector" aria-label="Note details" hidden></aside>
   <nav class="mobile-nav" aria-label="Mobile navigation"><button data-action="view" data-value="all"><i data-icon="LibraryBig"></i><span>Library</span></button><button data-action="view" data-value="knotes"><i data-icon="FileText"></i><span>K-notes</span></button><button data-action="search"><i data-icon="Search"></i><span>Search</span></button><button data-action="sidebar"><i data-icon="Menu"></i><span>Menu</span></button><button class="mobile-capture" data-action="create-menu" aria-label="Create item" aria-controls="popover"><i data-icon="Plus"></i></button></nav>
 </div>
+<aside id="guided-tour" class="guided-tour" aria-label="Guided tour" role="region" hidden></aside>
 <dialog id="modal" aria-label="Kano dialog"><div id="modal-content"></div></dialog>
 <div class="popover" id="popover" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
