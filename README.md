@@ -1,4 +1,4 @@
-> **Current release: Kano 2.3.1 (mobile gallery scroll hotfix).** If you already applied 2.3.0, see [KANO-2.3.1-SCROLL-FIX.md](KANO-2.3.1-SCROLL-FIX.md). For first-time Kanvas installations, follow [KANO-2.3-KANVAS.md](KANO-2.3-KANVAS.md) before deploying, including SQL migration 13 (and 11/12 if not already applied). The remaining document describes the earlier installation baseline.
+> **Current release: Kano 2.3.2 (Kanvas pointer and camera hotfix).** If you already applied 2.3.1, see [KANO-2.3.2-KANVAS-FIX.md](KANO-2.3.2-KANVAS-FIX.md). The prior mobile gallery fix is retained. For first-time Kanvas installations, follow [KANO-2.3-KANVAS.md](KANO-2.3-KANVAS.md) before deploying, including SQL migration 13 (and 11/12 if not already applied). The remaining document describes the earlier installation baseline.
 
 # Kano 2.0 — Idea Museum
 

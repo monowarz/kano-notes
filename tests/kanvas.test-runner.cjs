@@ -5,6 +5,7 @@ async function run(){
  const demo=createDemoServer({port:0}),origin=await demo.start(),browser=await chromium.launch({executablePath:process.env.KANO_CHROMIUM||await(await import('@sparticuz/chromium')).default.executablePath(),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
  try{
  const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'allow'}),p=await context.newPage(),errors=[]
+ if(process.env.KANO_CPU_THROTTLE){const session=await context.newCDPSession(p);await session.send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.KANO_CPU_THROTTLE)})}
  p.on('pageerror',e=>{errors.push(e.message);console.error('PAGE',e.message)})
  const b=name=>p.getByRole('button',{name,exact:true}),canvas=()=>p.locator('#kanvas-page'),nodes=()=>p.locator('.kv-node')
  const sync=()=>p.locator('#save-status').getByText('Synced & saved',{exact:true}).waitFor({state:'attached',timeout:30000})
@@ -15,13 +16,36 @@ async function run(){
  await b('Kanvas').click();await canvas().waitFor({state:'visible'});pass('empty state is explicit',await p.locator('.kv-empty').isVisible())
  async function createCard(text){await canvas().getByRole('button',{name:'Create',exact:true}).click();await p.locator('[data-kv-create=card]').click();await p.locator('#quick-card-title').fill(text);await p.locator('#quick-card-body').fill('A thought to revisit.');await b('Save card').click();await b('Back to notes').click();await canvas().waitFor({state:'visible'});await sync()}
  await createCard('First thought');await createCard('Second thought');await createCard('Third thought')
- pass('three new cards placed',await nodes().count()===3);await b('Fit all items').last().click()
- const first=nodes().filter({hasText:'First thought'}),second=nodes().filter({hasText:'Second thought'}),third=nodes().filter({hasText:'Third thought'})
- const xy=async n=>n.evaluate(el=>({x:parseInt(el.style.left),y:parseInt(el.style.top),w:parseInt(el.style.width),h:parseInt(el.style.height)}))
- let old=await xy(first),r=await first.boundingBox()
- await p.mouse.move(r.x+r.width/2,r.y+45);await p.mouse.down();await p.mouse.move(r.x+r.width/2-95,r.y+45-90,{steps:8});await p.mouse.up();await p.waitForTimeout(300)
- let moved=await xy(first);pass('pointer move updates geometry',moved.x!==old.x&&moved.y!==old.y)
- await first.hover();const handle=await first.locator('.kv-resize').boundingBox();await p.mouse.move(handle.x+handle.width/2,handle.y+handle.height/2);await p.mouse.down();await p.mouse.move(handle.x+handle.width/2+70,handle.y+handle.height/2+50,{steps:7});await p.mouse.up();pass('resize changes width and height',(await xy(first)).w>moved.w)
+ pass('three new cards placed',await nodes().count()===3);
+ // Fit must update the DOM in the very same event turn, not a later RAF.
+ // The forced zoom change makes this fail deterministically on the old implementation.
+ const initialZoom=await p.locator('.kv-percent').innerText();await b('Zoom out').click();
+ await p.waitForFunction(z=>document.querySelector('.kv-percent').textContent!==z,initialZoom);
+ const fitResult=await p.evaluate(()=>{
+  const world=document.querySelector('.kv-world'),viewport=document.querySelector('.kv-viewport'),before=world.style.transform;
+  [...document.querySelectorAll('.kv-dock [data-kv=fit]')].at(-1).click();
+  const v=viewport.getBoundingClientRect(),rects=[...world.querySelectorAll('.kv-node')].map(n=>n.getBoundingClientRect());
+  return {before,after:world.style.transform,inside:rects.every(r=>r.left>=v.left-2&&r.right<=v.right+2&&r.top>=v.top-2&&r.bottom<=v.bottom+2)};
+ });
+ pass('fit publishes camera and hit targets atomically',fitResult.before!==fitResult.after&&fitResult.inside);
+ const first=nodes().filter({hasText:'First thought'}),second=nodes().filter({hasText:'Second thought'}),third=nodes().filter({hasText:'Third thought'});
+ const xy=async n=>n.evaluate(el=>({x:parseInt(el.style.left),y:parseInt(el.style.top),w:parseInt(el.style.width),h:parseInt(el.style.height)}));
+ const ready=()=>p.waitForFunction(()=>!document.querySelector('#app').inert&&!document.querySelector('.kv-viewport').classList.contains('dragging'));
+ const scale=()=>p.locator('.kv-world').evaluate(el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+ // Hover through Playwright so the pointer lands on the measured, visible card.
+ // Verify the actual hit and compare the committed world-space delta to the real zoom.
+ await ready();await first.hover({position:{x:120,y:50}});
+ const old=await xy(first),z=await scale(),r=await first.boundingBox(),id=await first.getAttribute('data-kv-id');
+ const point={x:r.x+r.width/2,y:r.y+45};
+ const hit=await p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('[data-kv-id]')?.dataset.kvId,point);
+ assert.equal(hit,id,'drag starts on the intended card');
+ await p.mouse.move(point.x,point.y);await p.mouse.down();await p.mouse.move(point.x-95,point.y-90,{steps:8});await p.mouse.up();
+ await p.waitForFunction(({id,x,y})=>{const el=[...document.querySelectorAll('.kv-node')].find(n=>n.dataset.kvId===id);return el&&Math.abs(parseInt(el.style.left)-x)<=2&&Math.abs(parseInt(el.style.top)-y)<=2&&!document.querySelector('.kv-viewport').classList.contains('dragging')},{id,x:old.x-95/z,y:old.y-90/z},{timeout:5000});
+ let moved=await xy(first);pass('pointer move updates geometry',moved.x!==old.x&&moved.y!==old.y);pass('pointer move uses the correct zoom-adjusted delta',Math.abs(moved.x-(old.x-95/z))<=2&&Math.abs(moved.y-(old.y-90/z))<=2);
+ await sync();await ready();await first.hover();const handle=await first.locator('.kv-resize').boundingBox(),rz=await scale();
+ await p.mouse.move(handle.x+handle.width/2,handle.y+handle.height/2);await p.mouse.down();await p.mouse.move(handle.x+handle.width/2+70,handle.y+handle.height/2+50,{steps:7});await p.mouse.up();
+ const resized=await xy(first);pass('resize changes width and height',resized.w>moved.w&&resized.h>moved.h);pass('resize uses the correct zoom-adjusted delta',Math.abs(resized.w-(moved.w+70/rz))<=2&&Math.abs(resized.h-(moved.h+50/rz))<=2);
+ await sync();await ready();
  await first.hover();await first.locator('.kv-port').click();await second.click({position:{x:40,y:45}});await first.hover();await first.locator('.kv-port').click();await third.click({position:{x:40,y:45}});await p.waitForTimeout(300);pass('multiple visual links',await p.locator('.kv-edge:not(.draft)').count()===2)
  await b('Undo canvas change').click();pass('undo edge',await p.locator('.kv-edge:not(.draft)').count()===1);await b('Redo canvas change').click();pass('redo edge',await p.locator('.kv-edge:not(.draft)').count()===2)
  await sync();await b('Fit all items').last().click();await p.waitForTimeout(100);await p.screenshot({path:'/tmp/kano23-desktop.png'})
