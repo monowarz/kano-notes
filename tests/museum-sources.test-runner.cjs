@@ -6,6 +6,7 @@ async function run(){
  const demo=createDemoServer({port:0}),origin=await demo.start(),url=origin+'/?account-demo=1'
  const exe=process.env.KANO_CHROMIUM||await(await import('@sparticuz/chromium')).default.executablePath()
  const browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  const errors=[],btn=(p,label)=>p.getByRole('button',{name:label,exact:true}),synced=p=>p.locator('#save-status').getByText('Synced & saved',{exact:true}).waitFor({state:'attached',timeout:30000})
  const create=async(i,signup,viewport={width:1440,height:900})=>{
   const context=await browser.newContext({viewport,serviceWorkers:'block',acceptDownloads:true})

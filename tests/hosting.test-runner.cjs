@@ -9,6 +9,7 @@ const verify=(label,test)=>{assert(test,label);console.log('PASS',label)}
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/'
  const executablePath=process.env.KANO_CHROMIUM||await(await import('@sparticuz/chromium')).default.executablePath()
  const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  const active=page=>page.waitForFunction(id=>globalThis.KanoPWA?.getState().ready&&globalThis.KanoPWA.getState().version===id,release.build,{timeout:30000})
  const save=page=>page.locator('#save-status').getByText('Saved locally',{exact:true}).waitFor({state:'attached'})
  try{

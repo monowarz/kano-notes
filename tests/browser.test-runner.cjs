@@ -10,6 +10,7 @@ async function run(){
  const server=http.createServer((req,res)=>{if(req.url==='/mobile'){res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(path.join(root,'Kano-Mobile-Preview.html')))}else{res.setHeader('Content-Type','text/html');res.end(fs.readFileSync(preview))}})
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/preview'
  const browser=await chromium.launch({executablePath:binary,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  let page
  try{
  const context=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true}),errors=[]

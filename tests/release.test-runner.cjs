@@ -5,6 +5,7 @@ const checks=[];function check(label,ok){assert(ok,label);checks.push(label);con
  const demo=createDemoServer({port:0}),origin=await demo.start()
  const executablePath=process.env.KANO_CHROMIUM||await (await import('@sparticuz/chromium')).default.executablePath()
  const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  const errors=[]
  try{
   for(const width of [320,360,390,430,768,1024,1440]){

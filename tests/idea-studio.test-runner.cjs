@@ -3,6 +3,7 @@ const check=(label,ok)=>{assert(ok,label);console.log('PASS',label)}
 async function run(){
  const demo=createDemoServer({port:0}),origin=await demo.start(),url=origin+'/?account-demo=1',exe=process.env.KANO_CHROMIUM||await(await import('@sparticuz/chromium')).default.executablePath()
  const browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  const errors=[],btn=(p,label)=>p.getByRole('button',{name:label,exact:true}),sync=p=>p.locator('#save-status').getByText('Synced & saved',{exact:true}).waitFor({state:'attached',timeout:30000}),studio=p=>p.locator('dialog[aria-label="Idea studio"]')
  async function user(i,signup,mobile=false,mock=false){
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},serviceWorkers:'block'});if(mobile)await context.addInitScript(()=>Object.defineProperty(window,'LanguageModel',{value:undefined,configurable:true}));if(mock)await context.addInitScript(()=>{window.__modelInputs=[];window.__modelDestroyed=0;window.LanguageModel={availability:async()=> 'available',create:async()=>({prompt:async prompt=>{window.__modelInputs.push(prompt);return 'A useful thought. <img src=x onerror=alert(1)>'},destroy:()=>window.__modelDestroyed++})}})

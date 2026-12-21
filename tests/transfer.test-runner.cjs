@@ -7,6 +7,7 @@ async function run(){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/'
  const binary=process.env.KANO_CHROMIUM||await (await import('@sparticuz/chromium')).default.executablePath()
  const browser=await chromium.launch({executablePath:binary,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  const context=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true})
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGEERROR',e.message)})
  const button=(name,exact=true)=>page.getByRole('button',{name,exact}),body=()=>page.locator('#note-body .tiptap')

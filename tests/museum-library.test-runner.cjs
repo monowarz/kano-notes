@@ -7,6 +7,7 @@ async function run(){
  const demo=createDemoServer({port:0}),origin=await demo.start(),accountURL=origin+'/?account-demo=1'
  const exe=process.env.KANO_CHROMIUM||await(await import('@sparticuz/chromium')).default.executablePath()
  const browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  const errors=[],button=(p,name)=>p.getByRole('button',{name,exact:true}),card=(p,name)=>p.locator('.note-card').filter({has:p.locator('.note-title',{hasText:name})}),saved=p=>p.locator('#save-status').getByText('Saved locally',{exact:true}).waitFor({state:'attached',timeout:15000}),synced=p=>p.locator('#save-status').getByText('Synced & saved',{exact:true}).waitFor({state:'attached',timeout:30000})
  const capture=async(p,title,body)=>{await p.locator('.quick-capture').click();if(title)await p.locator('#quick-card-title').fill(title);await p.locator('#quick-card-body').fill(body);await button(p,'Save card').click();await p.locator('#quick-card-form').waitFor({state:'hidden'})}
  try{
@@ -31,7 +32,7 @@ async function run(){
  await button(p,'All').click();await button(p,'Expand library').click();check('expanded gallery keeps all item types and hides the reader',await p.locator('.app.library-expanded').count()===1&&await p.locator('.note-card').count()===8&&!await p.locator('#main-content').isVisible());await p.screenshot({path:'/tmp/kano-phase1-gallery.png'});await p.locator('.quick-note').click();check('opening gallery item returns to reading layout',await p.locator('.app.library-expanded').count()===0&&await p.locator('#main-content').isVisible())
  await p.locator('.quick-document-actions [data-action=convert-card]').click();await saved(p)
  check('convert preserves identity, formatting and tags',await p.locator('.note-card[data-id="'+id+'"]').count()===1&&await p.locator('.quick-note').count()===0&&(await p.locator('#note-body strong').innerText()).trim()==='Bold'&&await p.locator('.doc-meta [data-value=Reflection]').count()===1)
- await p.setViewportSize({width:390,height:844});await p.reload();await saved(p);await capture(p,'Mobile card','A tiny screen thought');await saved(p);await p.locator('[data-action=back]').click();await button(p,'Cards').click()
+ await button(p,'Back to notes').click();await button(p,'Return to split view').click();await p.setViewportSize({width:390,height:844});await p.reload();await saved(p);await capture(p,'Mobile card','A tiny screen thought');await saved(p);await p.locator('[data-action=back]').click();await button(p,'Cards').click()
  check('mobile cards accessible with no document overflow',await p.locator('.quick-note').count()===1&&await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await p.screenshot({path:'/tmp/kano-phase1-mobile.png'});await c.close()
  const login=async(p,i,signup)=>{

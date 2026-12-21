@@ -8,6 +8,7 @@ async function run(){
  const demo=createDemoServer({port:0}),origin=await demo.start()
  const binary=process.env.KANO_CHROMIUM||await (await import('@sparticuz/chromium')).default.executablePath()
  const browser=await chromium.launch({executablePath:binary,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  const errors=[]
  try{
   const desktop=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true}),phone=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,acceptDownloads:true})

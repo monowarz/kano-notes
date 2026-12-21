@@ -1196,3 +1196,96 @@ dialog:has(.table-picker){width:min(790px,calc(100vw - 24px))}.template-grid{dis
 .beta-usage h3{font-size:14px;margin:0}
 .beta-usage .usage-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
 @media(max-width:420px){.auth-help .auth-link{font-size:12px}.auth-privacy-link{margin-top:-8px}}
+
+/* Kano Museum — the collection is the destination; reading is a separate surface. */
+.museum-search{display:flex;align-items:center;gap:9px;min-width:0;border:1px solid var(--line);border-radius:13px;background:var(--paper);padding:4px 7px 4px 12px;margin:0 0 12px;color:var(--muted)}
+.museum-search>i{flex:none;width:19px;height:19px}
+.museum-search input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:14px;height:38px}
+.museum-search:focus-within{border-color:var(--primary)}
+.museum-search[hidden]{display:none}
+.museum-item{min-width:0;position:relative}
+.museum-item .note-card{display:block;width:100%;margin:0}
+.museum-item .card-menu{position:absolute;top:5px;right:5px;width:34px;height:34px;border-radius:10px;background:var(--paper);border:1px solid var(--line);color:var(--muted);z-index:1}
+.museum-item .card-menu:hover,.museum-item .card-menu:focus-visible{color:var(--primary);border-color:var(--primary)}
+.app:not(.classic-layout) .museum-item .note-card{padding-right:45px}
+.app:not(.classic-layout) .museum-item .item-kind{color:var(--muted);font-size:11px;letter-spacing:.15px;margin-bottom:8px}
+.app:not(.classic-layout) .museum-item .note-title{letter-spacing:-.35px}
+.app:not(.classic-layout) .note-scroll:not(.grid-mode){display:flex;flex-direction:column;gap:7px}
+.app:not(.classic-layout) .note-scroll:not(.grid-mode) .note-card{background:var(--paper);border-color:var(--line)}
+.app:not(.classic-layout) .note-scroll:not(.grid-mode) .note-card.selected{border-color:var(--primary);background:var(--accent)}
+.app:not(.classic-layout) .collection-add{display:grid;place-items:center;border-radius:12px;background:var(--primary);color:var(--on-primary);padding:0}
+.app:not(.classic-layout) .capture-pair:has(>[hidden]:nth-child(3)){display:none}
+.app:not(.classic-layout) .nav-item[data-value=today]{margin-left:23px;width:calc(100% - 23px)}
+.app.sidebar-collapsed .nav-item[data-value=today]{margin-left:0;width:100%}
+.app:not(.classic-layout) .collection-tools{gap:5px}
+.popover{width:min(270px,calc(100vw - 16px));max-height:min(72dvh,590px);overflow-y:auto;overscroll-behavior:contain}
+.popover button{font-size:13px;min-height:39px}
+.popover.menu-sheet{left:8px!important;right:8px!important;top:auto!important;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;max-height:70dvh;border-radius:19px;padding:10px;box-shadow:0 0 0 100vmax #0004,var(--shadow)}
+.popover.menu-sheet button{min-height:46px;font-size:15px;padding:11px 12px}
+@media(min-width:761px){
+ .app.library-expanded .collection{flex:1;width:auto;min-width:0;border-right:0}
+ .app.library-expanded .workspace,.app.library-expanded .inspector{display:none}
+ .gallery-toggle{display:inline-grid;place-items:center}
+ .app.museum-reader .collection{display:none}
+ .app.museum-reader .mobile-back{display:inline-grid;place-items:center}
+ .app.museum-reader .workspace{flex:1;min-width:0}
+ .app.library-expanded:not(.classic-layout) .collection-header{padding:clamp(24px,3vw,42px) clamp(22px,4vw,54px) 12px}
+ .app.library-expanded:not(.classic-layout) .collection-top{margin-bottom:22px}
+ .app.library-expanded:not(.classic-layout) .collection h1{font-size:clamp(29px,3vw,40px);letter-spacing:-1.6px}
+ .app.library-expanded:not(.classic-layout) .collection-controls{margin-top:14px;margin-bottom:3px}
+ .app.library-expanded:not(.classic-layout) .library-facets{padding:0 clamp(22px,4vw,54px) 16px}
+ .app.library-expanded:not(.classic-layout) .note-scroll{padding:0 clamp(22px,4vw,54px) 26px}
+ .app.library-expanded:not(.classic-layout) .note-scroll.grid-mode{grid-template-columns:repeat(auto-fill,minmax(min(100%,248px),1fr));gap:16px;align-items:start;align-content:start}
+ .app.library-expanded:not(.classic-layout) .grid-mode .note-card{height:205px;padding:16px 16px 42px;contain-intrinsic-size:auto 205px}
+ .app.library-expanded:not(.classic-layout) .grid-mode .item-kind{padding-right:32px}
+ .app.library-expanded:not(.classic-layout) .grid-mode .note-card .note-title{font-size:17px;line-height:1.35}
+ .app.library-expanded:not(.classic-layout) .grid-mode .note-card .preview{-webkit-line-clamp:4;font-size:14px}
+ .app.library-expanded:not(.classic-layout) .grid-mode .note-card:has(.source-thumbnail){height:auto;min-height:285px}
+ .app.library-expanded:not(.classic-layout) .grid-mode .source-thumbnail{max-height:none;aspect-ratio:16/9;border-radius:9px}
+ .app.library-expanded:not(.classic-layout) .grid-mode .note-card:has(.table-card-preview){height:252px}
+ .app.library-expanded:not(.classic-layout) .grid-mode .note-card .note-meta{bottom:15px;left:16px;right:16px}
+ .app.library-expanded:not(.classic-layout) .museum-item .card-menu{top:9px;right:9px}
+ .app.library-expanded .gallery-save-status{display:flex;align-items:center;gap:6px;margin-right:auto}
+}
+@media(max-width:760px){
+ .app:not(.classic-layout) .collection-add{display:none}
+ .app:not(.classic-layout) .collection-header{padding-bottom:6px}
+ .app:not(.classic-layout) .museum-search{margin-bottom:8px}
+ .museum-search input{font-size:16px}
+ .app:not(.classic-layout) .note-scroll.grid-mode{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .app:not(.classic-layout) .grid-mode .note-card{height:178px;padding:12px 9px 38px}
+ .app:not(.classic-layout) .grid-mode .note-card .item-kind{padding-right:28px;font-size:10px}
+ .app:not(.classic-layout) .grid-mode .note-card:has(.source-thumbnail){height:auto;min-height:210px}
+ .app:not(.classic-layout) .grid-mode .note-card:has(.table-card-preview){height:235px}
+ .app:not(.classic-layout) .museum-item .card-menu{width:36px;height:36px;right:3px;top:3px}
+ .app:not(.classic-layout) .grid-mode .note-card .note-title{font-size:14px}
+ .app:not(.classic-layout) .grid-mode .note-card .note-meta{bottom:9px;left:9px;right:9px}
+}
+@media(prefers-reduced-motion:reduce){.popover.menu-sheet{animation:none}}
+.app:not(.classic-layout) .museum-item .note-card{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+.app:not(.classic-layout) .museum-item .note-card .note-title,.app:not(.classic-layout) .museum-item .note-card .preview{flex-shrink:0}
+.app:not(.classic-layout) .museum-item .note-card .item-kind{align-self:flex-start}
+.app:not(.classic-layout) .museum-item .note-card .note-meta{margin-top:auto}
+.app:not(.classic-layout) .museum-item .note-card .source-thumbnail{flex:none}
+.app:not(.classic-layout) .grid-mode .museum-item .note-card .note-meta{position:absolute;bottom:12px;left:12px;right:12px}
+.writing-shortcuts{display:flex;gap:8px;margin-bottom:9px}.writing-shortcuts button{display:flex;align-items:center;gap:8px}
+.app:not(.classic-layout) .filter-chips{flex-shrink:0}
+.card-tags{display:flex;gap:4px;align-items:center;overflow:hidden;white-space:nowrap;margin-top:auto;padding-top:4px;max-width:100%}
+.card-tag{border-radius:50px;background:color-mix(in srgb,var(--tag-color) 15%,var(--paper));color:var(--ink);border:1px solid color-mix(in srgb,var(--tag-color) 45%,var(--line));padding:3px 7px;font-size:10px;overflow:hidden;text-overflow:ellipsis;max-width:85px;flex:0 1 auto}
+.card-tag-more{font-size:10px;color:var(--muted);flex:none}
+.app:not(.classic-layout) .grid-mode .museum-item .note-card:has(.card-tags) .preview{-webkit-line-clamp:2;max-height:46px}
+.app:not(.classic-layout) .grid-mode .museum-item .note-card:has(.card-tags){padding-bottom:39px}
+.app:not(.classic-layout) .grid-mode .museum-item .note-card:has(.card-tags) .card-tags{margin-top:auto}
+.app:not(.classic-layout) .note-scroll:not(.grid-mode) .card-tags{margin-bottom:5px}
+@media(max-width:760px){.card-tag{max-width:65px;font-size:9px;padding:2px 5px}.app:not(.classic-layout) .grid-mode .museum-item .note-card:has(.card-tags) .preview{-webkit-line-clamp:1;min-height:17px;max-height:20px}}
+/* Keep account and settings anchored even with a long collection tree. */
+.app:not(.classic-layout) .sidebar>.brand-row,
+.app:not(.classic-layout) .sidebar>.search-launch,
+.app:not(.classic-layout) .sidebar>#primary-nav,
+.app:not(.classic-layout) .sidebar>.nav-heading,
+.app:not(.classic-layout) .sidebar>.sidebar-bottom{flex-shrink:0}
+.app:not(.classic-layout) .sidebar>.spaces{min-height:48px;overflow-y:auto;overscroll-behavior:contain;flex:0 1 auto}
+.app:not(.classic-layout) .sidebar-bottom{padding-top:12px}
+.app:not(.classic-layout) .sidebar-bottom .account{margin-top:10px;padding-top:10px}
+.museum-control-label{display:none}
+@media(min-width:1000px){.app.library-expanded:not(.classic-layout) .control-group #filter-btn,.app.library-expanded:not(.classic-layout) .control-group #sort-btn{display:flex;align-items:center;gap:6px;width:auto;padding:0 9px}.app.library-expanded:not(.classic-layout) .museum-control-label{display:inline;font-size:12px;line-height:1}}

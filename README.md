@@ -1,6 +1,10 @@
-# Kano 1.8.0 — Idea Museum: Public Beta & Release Readiness
+# Kano 1.9.0 — Museum Rearchitecture
 
-**Start here:** [MUSEUM-PHASE6-UPDATE.md](MUSEUM-PHASE6-UPDATE.md) is the cumulative update guide. Apply SQL 08 and run SQL 09. Public launch requires verified email delivery, real five-account testing and live device checks.
+**Start here:** [MUSEUM-FINALIZATION-PHASE1-UPDATE.md](MUSEUM-FINALIZATION-PHASE1-UPDATE.md). This release reorganizes the workspace around a museum-first Library and a dedicated K-notes writing view. No new database migration. If upgrading from before 1.8, complete the earlier SQL migrations and verification first.
+
+## Earlier: Kano 1.8.0 — Public Beta & Release Readiness
+
+See [MUSEUM-PHASE6-UPDATE.md](MUSEUM-PHASE6-UPDATE.md). Public launch still requires real five-account verification and physical-device checks.
 
 ## Earlier: Kano 1.7.0 — Idea Studio
 See [MUSEUM-PHASE5-UPDATE.md](MUSEUM-PHASE5-UPDATE.md).

@@ -7,6 +7,7 @@ async function run(){
  const config={url:origin+'/__kano_demo',key:'kano-local-demo',demo:true}
  const exe=process.env.KANO_CHROMIUM||await(await import('@sparticuz/chromium')).default.executablePath()
  const browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  const errors=[],password='beta-test-password',nextPassword='new-beta-test-password',email=i=>'beta'+i+'@example.test'
  const btn=(p,n)=>p.getByRole('button',{name:n,exact:true}),heading=(p,n)=>p.getByRole('heading',{name:n,exact:true}).waitFor(),submit=p=>p.locator('#account-form button[type=submit]').click(),message=(p,s)=>p.locator('#account-message').getByText(s,{exact:false}).waitFor(),sync=p=>p.locator('#save-status').getByText('Synced & saved',{exact:true}).waitFor({state:'attached',timeout:30000})
  async function page(mobile=false){const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(url);await heading(p,'Welcome back.');return {ctx,p}}

@@ -8,6 +8,7 @@ async function run(){
  const demo=createDemoServer({port:0}),origin=await demo.start(),accountURL=origin+'/?account-demo=1'
  const exe=process.env.KANO_CHROMIUM||await(await import('@sparticuz/chromium')).default.executablePath()
  const browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']})
+ require("./classic-layout.cjs")(browser)
  const errors=[]
  const context=await browser.newContext({viewport:{width:1440,height:900},permissions:['clipboard-read','clipboard-write']})
  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message))
