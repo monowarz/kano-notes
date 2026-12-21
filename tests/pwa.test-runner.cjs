@@ -77,12 +77,17 @@ async function run(){
   check('undo last restore returns replaced state',await page.locator('#note-title').innerText()==='Changed since backup')
   await context.setOffline(false);await page.evaluate(()=>KanoPWA.refresh())
   await settings('Local storage');await button('Review unused images',false).click();await page.getByText('Nothing to remove',{exact:true}).waitFor();check('cleanup does not remove referenced images',true);await close()
-  // Explicit update: stage a fully verified release, retain old title until apply.
+  // Simulate a fingerprinted module from the previous coherent release.
+ await page.evaluate(async()=>{const name=(await caches.keys()).find(k=>k.startsWith('kano-shell:/kano/:'));const cache=await caches.open(name);await cache.put(new URL('./assets/chunk-OLDTEST1.js',location.href),new Response('/* previous release chunk */',{headers:{'Content-Type':'text/javascript'}}));});
+ // Explicit update: stage a fully verified release, retain old title until apply.
   release=1;await settings('Install & offline');await button('Check for updates',false).click()
   await page.waitForFunction(()=>KanoPWA.getState().waiting===true,{},{timeout:25000})
   check('new release waits without replacing active app',!(await page.title()).includes('update test'))
   await button('Apply ready update',false).click();await page.waitForFunction(()=>document.title.includes('update test'),{},{timeout:25000});await ready();await saved()
   check('explicit update preserves notes and media',await page.locator('#note-title').innerText()==='Changed since backup'&&await page.locator('.kano-media img').count()===2)
+  await context.setOffline(true);
+  check('previous fingerprinted chunk remains available to an older tab',await page.evaluate(async()=>{const r=await fetch('./assets/chunk-OLDTEST1.js');return r.ok&&(await r.text()).includes('previous release chunk')}));
+  await context.setOffline(false);
   // Broken deployment hash: reject install; current version still cold-boots.
   release=2;await page.evaluate(async()=>{try{await KanoPWA.checkUpdates()}catch{}})
   await wait(1400)

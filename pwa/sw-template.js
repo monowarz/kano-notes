@@ -13,7 +13,10 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  // Old clients may have unsaved edits. Do not skip waiting on routine updates.
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
- for(const name of await caches.keys())if(name.startsWith(PREFIX)&&name!==CACHE)await caches.delete(name)
+ // Keep one previous coherent shell for tabs still running its fingerprinted chunks.
+ // Never reuse that shell for navigation or unversioned resources.
+ const old=(await caches.keys()).filter(name=>name.startsWith(PREFIX)&&name!==CACHE)
+ for(const name of old.slice(0,-1))await caches.delete(name)
  await self.clients.claim()
 })()))
 self.addEventListener('fetch',event=>{
@@ -21,8 +24,15 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET'||url.origin!==SCOPE.origin)return
  const shell=req.mode==='navigate'&&(url.pathname===SCOPE.pathname||url.pathname===new URL(INDEX).pathname)
  const asset=URLS.includes(url.href)
- if(!shell&&!asset)return // authentication, recovery and external network remain outside shell cache
+ const oldChunk=!asset&&!url.search&&url.pathname.startsWith(SCOPE.pathname+'assets/')&&/^(?:main|chunk|styles|font)-[A-Z0-9]+\.(?:js|css|woff2?)$/.test(url.pathname.slice((SCOPE.pathname+'assets/').length))
+ if(!shell&&!asset&&!oldChunk)return // authentication, recovery and external network remain outside shell cache
  event.respondWith((async()=>{
+  if(oldChunk){
+   for(const name of (await caches.keys()).filter(name=>name.startsWith(PREFIX)&&name!==CACHE).reverse()){
+    const previous=await (await caches.open(name)).match(req);if(previous&&!previous.redirected)return previous
+   }
+   return fetch(req)
+  }
   const cache=await caches.open(CACHE),hit=await cache.match(shell?SHELL:req)
   if(hit){
    if(!hit.redirected)return hit

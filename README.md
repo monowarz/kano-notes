@@ -1,6 +1,9 @@
-# Kano 1.10.0 — Source Intelligence & Curation
+# Kano 2.0 — Idea Museum
 
-**Start here:** [MUSEUM-FINALIZATION-PHASE2-UPDATE.md](MUSEUM-FINALIZATION-PHASE2-UPDATE.md). Run the additive 10-SOURCE-PREVIEWS.sql migration before deploying. Existing accounts, documents, user data and deployment configuration are retained.
+**Start here:** [MUSEUM-FINALIZATION-PHASE3-UPDATE.md](MUSEUM-FINALIZATION-PHASE3-UPDATE.md). No new SQL migration beyond the existing SQL 10 source-preview guard. Source packages require npm ci and a build; the standalone previews are separate. See [finalization test evidence](docs/MUSEUM-FINALIZATION-PHASE3-TESTS.txt).
+
+## Earlier: Kano 1.10.0 — Source Intelligence & Curation
+See [MUSEUM-FINALIZATION-PHASE2-UPDATE.md](MUSEUM-FINALIZATION-PHASE2-UPDATE.md) for the required additive SQL 10 migration if not already installed. Existing accounts, documents, data and deployment settings are retained.
 
 ## Earlier: Kano 1.8.0 — Public Beta & Release Readiness
 

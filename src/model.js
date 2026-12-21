@@ -98,19 +98,40 @@ const KanoModel = (() => {
  const removeSpace=(s,n,id)=>{const remaining=memberships(s,n).filter(x=>x!==id),primary=n.space===id?remaining[0]||'inbox':n.space;return {space:primary,museumSpaceIds:remaining.filter(x=>x!==primary)}};
  const itemType=n=>!n?.daily&&n?.museumTable?.version===1&&Array.isArray(n.museumTable.rows)&&Array.isArray(n.museumTable.fields)?'table':!n?.daily&&['link','image','pdf'].includes(n?.museumSource?.type)?n.museumSource.type:n?.itemType==='card'&&!n.daily?'card':'document';
  const title=n=>n.title.trim()||(itemType(n)==='card'?(String(n.document?.content?.[0]?.content?.map(t=>t.text||'').join('')||n.plain||n.body||'').trim().split(/\n/)[0].slice(0,72)||'Untitled card'):'Untitled note');
- const excerpt=n=>itemType(n)==='table'?n.museumTable.rows.length+' '+(n.museumTable.rows.length===1?'item':'items')+' · '+n.museumTable.fields.length+' properties':(typeof n.plain==='string'?n.plain:n.body).replace(/^#{1,6}\s+/gm,'').replace(/^\s*[-*>]\s*(\[[ xX]\]\s*)?/gm,'').replace(/[*_\x60#]/g,'').trim().replace(/\s+/g,' ')||(itemType(n)==='link'?(n.museumPreview?.description||n.museumPreview?.author||n.museumSource?.author||'Saved link'):itemType(n)==='pdf'?'PDF saved':itemType(n)==='image'?'Saved image':'Start writing…');
+ const excerpt=n=>itemType(n)==='table'?n.museumTable.rows.length+' '+(n.museumTable.rows.length===1?'item':'items')+' · '+n.museumTable.fields.length+' properties':(typeof n.plain==='string'?n.plain:n.body).slice(0,6000).replace(/^#{1,6}\s+/gm,'').replace(/^\s*[-*>]\s*(\[[ xX]\]\s*)?/gm,'').replace(/[*_\x60#]/g,'').trim().replace(/\s+/g,' ').slice(0,480)||(itemType(n)==='link'?(n.museumPreview?.description||n.museumPreview?.author||n.museumSource?.author||'Saved link'):itemType(n)==='pdf'?'PDF saved':itemType(n)==='image'?'Saved image':'Start writing…');
  const words=n=>(typeof n.plain==='string'?n.plain:n.body).trim()?(typeof n.plain==='string'?n.plain:n.body).trim().split(/\s+/).filter(x=>!/^[-#>*]+$/.test(x)).length:0;
+ // Cache only immutable string values: in-place edits, restored snapshots and same-tick
+ // writes still invalidate correctly. Large table JSON is evaluated only on a search.
+ const searchTextCache=new WeakMap(),collator=new Intl.Collator();
+ function searchText(n){
+  const source=n.museumSource,preview=n.museumPreview;
+  const parts=[title(n),n.plain??n.body,n.body,n.tags.join(' '),source?.url,source?.filename,source?.author,preview?.title,preview?.author,preview?.description,source?.moments?.map(m=>m.text).join(' ')];
+  const prior=searchTextCache.get(n);
+  if(prior&&parts.every((v,i)=>v===prior.parts[i]))return prior.text;
+  const text=parts.join(' ').toLowerCase();searchTextCache.set(n,{parts,text});return text;
+ }
  function filtered(s,view,q=''){
-  let notes=s.notes.filter(n=>!n.deleted&&(view==='trash'?n.trashed:view==='archive'?n.archived&&!n.trashed:active(n)&&(view==='all'||(view==='knotes'&&itemType(n)==='document')||(view==='inbox'&&n.space==='inbox')||(view==='favorites'&&n.favorite)||(view==='today'&&n.daily===localDate())||view.startsWith('space:')&&inSpace(s,n,view.slice(6)))));
-  const search=q.trim().toLowerCase();if(search)notes=notes.filter(n=>[title(n),n.plain??n.body,n.body,n.tags.join(' '),n.museumSource?.url,n.museumSource?.filename,n.museumSource?.author,n.museumPreview?.title,n.museumPreview?.author,n.museumPreview?.description,n.museumSource?.moments?.map(m=>m.text).join(' '),n.museumTable?JSON.stringify(n.museumTable):'',spaceById(s,n.space).name,memberships(s,n).map(id=>spaceLabel(s,id)).join(' ')].join(' ').toLowerCase().includes(search));
-  return notes.sort((a,b)=>s.settings.sort==='title'?title(a).localeCompare(title(b)):s.settings.sort==='created'?Date.parse(b.created)-Date.parse(a.created):Date.parse(b.updated)-Date.parse(a.updated));
+  const day=view==='today'?localDate():null,spaceId=view.startsWith('space:')?view.slice(6):null;
+  const spaces=new Map(liveSpaces(s).map(x=>[x.id,x])),paths=new Map();
+  const belongs=(n,id)=>id!=='inbox'&&spaces.has(id)&&(n.space===id||(n.museumSpaceIds||[]).includes(id));
+  const path=id=>{if(!paths.has(id)){const names=[],seen=new Set();let x=spaces.get(id);while(x&&!seen.has(x.id)){seen.add(x.id);names.unshift(x.name);x=spaces.get(x.museumParent)}paths.set(id,names.join(' / ')||'Inbox')}return paths.get(id)};
+  const search=q.trim().toLowerCase();
+  let notes=s.notes.filter(n=>!n.deleted&&(view==='trash'?n.trashed:view==='archive'?n.archived&&!n.trashed:active(n)&&(view==='all'||(view==='knotes'&&itemType(n)==='document')||(view==='inbox'&&n.space==='inbox')||(view==='favorites'&&n.favorite)||(view==='today'&&n.daily===day)||spaceId&&belongs(n,spaceId))));
+  if(search)notes=notes.filter(n=>{
+   const localSpaces=[...new Set([n.space,...(n.museumSpaceIds||[])])].filter(id=>id!=='inbox'&&spaces.has(id));
+   const extra=[n.museumTable?JSON.stringify(n.museumTable):'',spaces.get(n.space)?.name||'Inbox',localSpaces.map(path).join(' ')].join(' ').toLowerCase();
+   return (searchText(n)+' '+extra).includes(search)
+  });
+  const sort=s.settings.sort;
+  return notes.map(n=>({n,key:sort==='title'?title(n):Date.parse(sort==='created'?n.created:n.updated)})).sort((a,b)=>sort==='title'?collator.compare(a.key,b.key):b.key-a.key).map(x=>x.n);
  }
  const search=(s,q)=>filtered(s,'all',q);
  const create=(s,space='inbox',initial={})=>{const now=new Date().toISOString(),n={id:uid(),title:'',body:'',space,tags:[],created:now,updated:now,favorite:false,archived:false,trashed:false,daily:null,...initial};s.notes.unshift(n);n.tags=n.tags.map(t=>ensureTag(s,t)?.name).filter(Boolean);s.lastId=n.id;return n};
  function daily(s){const day=localDate(),existing=s.notes.find(n=>n.daily===day&&!n.trashed&&!n.deleted);if(existing){existing.archived=false;return existing}return create(s,liveSpaces(s).some(x=>x.id==='personal')?'personal':'inbox',{title:new Intl.DateTimeFormat('en',{weekday:'long',month:'long',day:'numeric'}).format(new Date()),body:'',daily:day,tags:['Daily']})}
  function update(n,patch){Object.assign(n,patch,{updated:new Date().toISOString()});return n}
  function headingIds(body){return body.split('\n').flatMap((line,i)=>{const h=line.match(/^(#{1,3})\s+(.+)$/);return h?[{id:'heading-'+i,text:h[2],level:h[1].length}]:[]})}
- const formatDate=(value,style='short')=>{const d=new Date(value);if(Number.isNaN(d.getTime()))return 'Unknown date';if(style==='short'&&localDate(d)===localDate())return 'Today';return new Intl.DateTimeFormat('en',style==='full'?{month:'long',day:'numeric',year:'numeric'}:{month:'short',day:'numeric'}).format(d)};
+ const dateFormats={full:new Intl.DateTimeFormat('en',{month:'long',day:'numeric',year:'numeric'}),short:new Intl.DateTimeFormat('en',{month:'short',day:'numeric'})};
+ const formatDate=(value,style='short')=>{const d=new Date(value);if(Number.isNaN(d.getTime()))return 'Unknown date';if(style==='short'&&localDate(d)===localDate())return 'Today';return dateFormats[style==='full'?'full':'short'].format(d)};
  function validate(data){return data&&data.version===1&&Array.isArray(data.notes)&&Array.isArray(data.spaces)&&data.settings&&data.notes.every(n=>typeof n.id==='string'&&typeof n.title==='string'&&typeof n.body==='string'&&Array.isArray(n.tags)&&(n.itemType===undefined||n.itemType==='document'||n.itemType==='card'&&!n.daily))&&data.spaces.every(s=>typeof s.id==='string'&&typeof s.name==='string'&&/^#[0-9a-f]{6}$/i.test(s.color))}
  return {STORAGE_KEY,LEGACY_STORAGE_KEY,DEFAULT_ACCENT,accentOptions,validHex,tagKey,normalize,ensureTag,commitTags,usedTags,tagPalette,presetTagColor,tagInfo,snapshot,historyRecord,historyStep,deriveAccent,contrast,colors,localDate,uid,defaults,active,liveSpaces,byId,spaceById,memberships,inSpace,spacePath,spaceLabel,children,canParent,addSpace,moveSpace,removeSpace,itemType,title,excerpt,words,filtered,search,create,daily,update,headingIds,formatDate,validate};
 })();

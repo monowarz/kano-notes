@@ -1330,3 +1330,43 @@ dialog:has(.table-picker){width:min(790px,calc(100vw - 24px))}.template-grid{dis
 @media(max-width:760px){.source-workbench-document{padding-top:21px}.source-workbench-document .doc-divider{margin-block:14px}.source-compact-actions{display:flex;gap:8px}.source-compact-actions>*{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:44px;text-decoration:none;color:var(--ink);font-size:13px}.source-more>summary{padding:10px 4px;min-height:38px}.source-more .source-action-row .source-external{display:none}.reflection-pane{scroll-margin-top:12px}.source-workbench{gap:17px}.source-workbench .source-detail{gap:8px}}
 .table-cell-date{display:block;max-width:100%;min-width:130px;border:1px solid var(--line);padding:5px 7px;border-radius:6px;background:var(--paper);color:var(--ink);font:inherit}
 .capture-organization{padding:9px 11px;border:1px solid var(--line);border-radius:12px;color:var(--muted)}.capture-organization summary{cursor:pointer;font-size:12px;font-weight:650;min-height:25px}.capture-organization summary i,.capture-organization summary svg{width:14px;height:14px;vertical-align:middle}.capture-organization .field{margin-top:12px}.source-tag-picker{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto}.source-tag-choice{display:flex;align-items:center;gap:5px;border:1px solid var(--tag-color);border-radius:999px;padding:5px 9px;font-size:12px;color:var(--ink);cursor:pointer}.source-tag-choice input{width:15px;height:15px;accent-color:var(--tag-color)}
+
+/* Kano 2.0: keyboard focus is visible against either neutral theme. */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+ outline: 2px solid var(--primary); outline-offset: 3px;
+}
+.collection:focus-visible,.workspace:focus-visible,.studio-page:focus-visible {
+ outline-offset: -3px;
+}
+.note-list,.workspace,.studio-page {scroll-padding-block: 12px 90px}
+.museum-item,.note-card,.card-tags,.note-meta {min-width:0}
+.note-card .preview {overflow-wrap:anywhere}
+.source-thumbnail[data-source-preview-url]:not(:has(img)) {display:grid;place-items:center}
+.source-thumbnail[data-source-preview-url]:not(:has(img)) > i {opacity:.5}
+.source-thumbnail img {object-fit:cover}
+@media(max-width:760px){
+ .source-more>summary {min-height:44px;display:flex;align-items:center;gap:6px}
+ .card-menu,.type-facet,.filter-chips .chip {min-height:44px}
+ .museum-item .card-menu {min-width:44px}
+ .source-workbench .source-action-row button {min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .app *,.app *::before,.app *::after {scroll-behavior:auto!important;animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+/* Separate the menu hit rectangle from the title; no hidden text at phone widths. */
+@media(max-width:760px){
+ .app:not(.classic-layout) .grid-mode .museum-item .note-card{min-height:190px}
+ .app:not(.classic-layout) .grid-mode .museum-item .item-kind{
+  min-height:30px;display:flex;align-items:center;margin-bottom:7px;padding-right:41px;
+ }
+ .app:not(.classic-layout) .grid-mode .museum-item .card-menu{
+  width:44px;height:44px;right:3px;top:3px;background:transparent;border-color:transparent;
+ }
+ .app:not(.classic-layout) .grid-mode .museum-item .card-menu:hover,
+ .app:not(.classic-layout) .grid-mode .museum-item .card-menu:focus-visible{
+  background:var(--paper);border-color:var(--line);
+ }
+}
+@media(max-width:340px){
+ .app:not(.classic-layout) .note-scroll.grid-mode{grid-template-columns:minmax(0,1fr)}
+}

@@ -1,3 +1,9 @@
+# Kano 2.0 — Start here
+
+For the current source package, use [MUSEUM-FINALIZATION-PHASE3-UPDATE.md](MUSEUM-FINALIZATION-PHASE3-UPDATE.md). This replaces the old setup checklist below for existing deployments. The ZIP intentionally omits built files: run npm ci and npm run build before using the local server.
+
+---
+
 # Kano 1.1 — One-time setup, automatic updates
 December 17, 2026 · Integrated engineering release
 

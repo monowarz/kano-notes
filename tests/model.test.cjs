@@ -88,3 +88,19 @@ test('legacy documents, explicit cards and daily notes classify without changing
  M.update(n,{itemType:'document'});assert.equal(M.itemType(n),'document');assert.equal(n.id,id)
  assert.equal(M.itemType(M.daily(w)),'document')
 })
+test('cached search remains complete after same-tick and in-place changes',()=>{
+ const s=M.defaults();s.notes=[];const n=M.create(s,'inbox',{title:'Original',body:'a'.repeat(20000)+' rare-tail',tags:['First']});
+ assert(M.search(s,'rare-tail').includes(n));assert(M.excerpt(n).length<=480);
+ n.body='Replacement';n.tags.push('Second');n.title='New title';
+ assert(!M.search(s,'rare-tail').includes(n));assert(M.search(s,'replacement').includes(n));assert(M.search(s,'second').includes(n));assert(M.search(s,'new title').includes(n));
+ n.museumTable={version:1,rows:[{name:'row original'}],fields:[]};assert(M.search(s,'row original').includes(n));
+ n.museumTable.rows[0].name='Edited row';assert(M.search(s,'edited row').includes(n));assert(!M.search(s,'row original').includes(n));
+ n.deleted=true;assert.equal(M.search(s,'edited row').length,0)
+});
+test('nested membership search reflects space renames and deletions',()=>{
+ const s=M.defaults();s.notes=[];s.spaces=[{id:'a',name:'Parent',color:'#abc123'},{id:'b',name:'Child',museumParent:'a',color:'#abc123'}];
+ const n=M.create(s,'inbox',{title:'Member',museumSpaceIds:['b']});
+ assert(M.filtered(s,'space:b').includes(n));assert(M.search(s,'parent / child').includes(n));
+ s.spaces[0].name='Renamed';assert(M.search(s,'renamed / child').includes(n));assert(!M.search(s,'parent / child').includes(n));
+ s.spaces[1].deleted=true;assert(!M.filtered(s,'space:b').includes(n));assert(!M.search(s,'renamed / child').includes(n));
+});
