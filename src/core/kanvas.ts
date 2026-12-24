@@ -6,11 +6,11 @@ export function validCanvas(v:unknown,id:unknown):v is CanvasPlacement|null|unde
  if(v===undefined||v===null)return true
  if(!v||typeof v!=='object'||Array.isArray(v))return false
  const p=v as CanvasPlacement
- return Object.keys(p).length===6&&p.version===1&&bounded(p.x,-CANVAS_LIMIT,CANVAS_LIMIT)&&bounded(p.y,-CANVAS_LIMIT,CANVAS_LIMIT)&&bounded(p.w,180,1600)&&bounded(p.h,120,1400)&&Array.isArray(p.links)&&p.links.length<=CANVAS_LINK_LIMIT&&new Set(p.links).size===p.links.length&&p.links.every(k=>typeof k==='string'&&k!==id&&/^[a-zA-Z0-9_-]{1,128}$/.test(k))
+ return Object.keys(p).length===6&&p.version===1&&bounded(p.x,-CANVAS_LIMIT,CANVAS_LIMIT)&&bounded(p.y,-CANVAS_LIMIT,CANVAS_LIMIT)&&bounded(p.w,16,1600)&&bounded(p.h,16,1400)&&Array.isArray(p.links)&&p.links.length<=CANVAS_LINK_LIMIT&&new Set(p.links).size===p.links.length&&p.links.every(k=>typeof k==='string'&&k!==id&&/^[a-zA-Z0-9_-]{1,128}$/.test(k))
 }
 export function canvasPlacement(x:number,y:number,w=300,h=220,links:string[]=[]):CanvasPlacement{
  const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,Math.round(Number.isFinite(v)?v:0)))
- return {version:1,x:clamp(x,-CANVAS_LIMIT,CANVAS_LIMIT),y:clamp(y,-CANVAS_LIMIT,CANVAS_LIMIT),w:clamp(w,180,1600),h:clamp(h,120,1400),links:[...links]}
+ return {version:1,x:clamp(x,-CANVAS_LIMIT,CANVAS_LIMIT),y:clamp(y,-CANVAS_LIMIT,CANVAS_LIMIT),w:clamp(w,16,1600),h:clamp(h,16,1400),links:[...links]}
 }
 // Unmodified or older clients retain unknown metadata; explicit null removes it.
 // Independently changed geometry and edges merge. Concurrent geometry uses server order.

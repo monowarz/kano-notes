@@ -1,0 +1,329 @@
+KANO PRECISION UPDATE - LOCAL VALIDATION
+TypeScript and production build passed.
+178/178 unit tests.
+97 passing browser assertions across four scenarios.
+
+=== xiii-kano-check.log ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@2.4.0 check
+> tsc --noEmit
+
+
+=== xiii-kano-build.log ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@2.4.0 build
+> node build-core.cjs && node tools/build.cjs
+
+Built Kano test and demo modules
+Kano 2.4.0 production build 86e797e289211a1a 23 verified assets; public project not configured
+
+=== xiii-kano-tests.log ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@2.4.0 test
+> node --test tests/*.test.cjs
+
+✔ backup round trip includes metadata, images, trash, revision records (30.937729ms)
+✔ manifest checksum rejects altered bytes before any restore (3.037881ms)
+✔ corrupted asset checksum rejects backup (4.709096ms)
+✔ truncated backup rejected (3.989757ms)
+✔ wrong file rejected (0.304175ms)
+✔ missing asset reference fails before exporting (4.230059ms)
+✔ duplicate note ids rejected (0.73009ms)
+✔ invalid document structure rejected (0.726901ms)
+✔ unsafe keys in backup rejected (0.486985ms)
+✔ workspace swap saves old snapshot and swaps back on undo (99.261028ms)
+✔ replace fails atomically when recovery cannot be stored (7.383549ms)
+✔ stale tab cannot restore or clean newer workspace (12.348492ms)
+✔ unused media cleanup protects archived, trashed, revision and recently inserted images (16.772538ms)
+✔ deduplicated asset is protected by recent-use grace period (10.96358ms)
+✔ backup restores exact private note IDs and link marks including historical versions (21.747954ms)
+✔ museum backup keeps card type and rejects unknown types (9.805917ms)
+✔ Kanvas geometry, outgoing edges and explicit removal round-trip in a full backup (2.540281ms)
+✔ canonical K-notes, Library, global search and Space membership are distinct (4.604572ms)
+✔ backup, portable archive and sync preserve ownership and emoji; invalid fields rejected (305.553931ms)
+✔ Kanvas collection sessions and colors are separate, backed up and synced (135.778857ms)
+✔ small native placements and arrowheads survive validation and saved sessions (1.704048ms)
+✔ drag from any corner preserves actual bounds; Shift constrains shapes (5.931865ms)
+✔ line endpoints and arrow direction map to real world geometry in all directions (0.776809ms)
+✔ corner resize anchors the opposite corner and respects all bounds (0.345637ms)
+✔ disjoint paragraph edits preserve both versions (3.363047ms)
+✔ title and body merge independently (0.32233ms)
+✔ same paragraph or competing titles require explicit review (1.093062ms)
+✔ identical edits and sole structural edits merge without duplication (0.386065ms)
+✔ concurrent structural changes and block moves choose review (0.354362ms)
+✔ formatting is not lost when independent block edits merge (0.954614ms)
+✔ projection excludes private fields; invalid response rejected (11.963956ms)
+✔ draft recovery keeps base and unpublished content and validates schema (0.965939ms)
+✔ links and backlinks derive from stable IDs, independent of title or space (2.467588ms)
+✔ related notes prioritize shared tags, exclude explicit edges, archived/trash and false matches (1.298789ms)
+✔ valid private links pass sync validation, unsafe attributes and public share rejected (21.77891ms)
+✔ Markdown ZIP preserves connections between newly imported copies and no original ID is reused (27.185392ms)
+✔ sync merge keeps a note link while target title changes independently (2.970468ms)
+✔ seed headings render semantic HTML, without syntax (2.446525ms)
+✔ checklist semantics preserve state (0.480674ms)
+✔ Markdown input never injects executable HTML (0.276933ms)
+✔ quote, ordered list and code render as distinct block types (0.321892ms)
+✔ empty note starts with editable blank paragraph (0.337884ms)
+✔ nonempty list item continues; blank, whitespace and browser placeholders exit (0.24573ms)
+✔ numbered list imported with non-default start retains starting number (0.263771ms)
+✔ ranked search prefers title and exact tags over incidental body matches (21.28325ms)
+✔ empty, stopword and unrelated queries never manufacture a result (1.426375ms)
+✔ related suggestions explain shared terms and tags (4.357825ms)
+✔ exclude archived, trashed, deleted and all actual direct connections (1.804456ms)
+✔ multiple space membership and type filters work (0.638237ms)
+✔ source reflections and timestamp annotations indexed, PDF and URL secrets not included (0.720988ms)
+✔ table name, property and row text indexed; relation IDs excluded from evidence and already linked (3.691673ms)
+✔ revisit stable within day, excludes recent and inactive, admits secondary memberships and respects skip (0.814059ms)
+✔ bounded index and selected excerpts (254.046153ms)
+✔ reflection uses actual private noteLink marks and never interprets generated HTML (2.708405ms)
+✔ optional model accepts selected, bounded excerpt text only (0.603554ms)
+✔ MV3 extension has a local new-tab override and no extra permissions (6.694436ms)
+✔ Kanvas accepts exact bounded placements and explicit removal (1.633637ms)
+✔ Kanvas merge combines independent moves and links and preserves older-client placements (1.608188ms)
+✔ sync whitelist persists geometry; no duplicate note when movement and content are concurrent (19.386642ms)
+✔ deletion removes placement, malformed metadata rejected, explicit null syncs (1.679044ms)
+✔ native Kanvas decor is validated, survives older-client writes and is removed from tombstones (2.017397ms)
+✔ Legends iframe origin allowlist rejects credentials, paths, query and arbitrary websites (16.511563ms)
+✔ seed data valid and no mutable state shared (3.617259ms)
+✔ only live notes appear in All notes (0.818628ms)
+✔ inbox, creative and favorite filters (0.247466ms)
+✔ search covers content, tags, titles and spaces (0.807156ms)
+✔ capture creates in selected space and unique ID (0.948917ms)
+✔ daily note creation is idempotent within date (0.907009ms)
+✔ update retains identity and updates content (0.252878ms)
+✔ archive hides note without deleting it (0.2989ms)
+✔ trash hides archived note and restores it (0.229213ms)
+✔ sorting by title (1.545642ms)
+✔ headings map to source line IDs and excerpts are clean (0.575817ms)
+✔ draft and word count (0.445903ms)
+✔ JSON storage round trip and validation (2.860279ms)
+✔ saved tag names are unique case-insensitively and color follows tag (0.17835ms)
+✔ legacy workspace retains notes and gains tag library and preference defaults (0.129982ms)
+✔ tag names are safe keys and no duplicate case variants (0.579416ms)
+✔ new daily page registers reusable Daily tag (0.314148ms)
+✔ accent palette remains legal, contrast-aware in both modes (19.602351ms)
+✔ invalid custom accent falls back to default (0.205995ms)
+✔ tag commit creates preset colored tags, selects existing tags, and survives serialization (0.79885ms)
+✔ tag draft cancel has no side effect; commit color follows existing tag across notes (0.685866ms)
+✔ tag commit can clear all tags without losing library (0.408725ms)
+✔ content history groups a burst, undoes and redoes (0.26697ms)
+✔ content history separates commands and new typing after pause (0.204611ms)
+✔ new edit after undo invalidates redo; no-op and unrelated tags not in snapshot (0.399644ms)
+✔ history is capped to 80 undo entries (0.682575ms)
+✔ visible tag choices derive from live references and retain archive/trash metadata safely (0.594491ms)
+✔ new tag drafts reject custom colors but preserve existing historical ones (0.324886ms)
+✔ legacy documents, explicit cards and daily notes classify without changing identity (1.006486ms)
+✔ cached search remains complete after same-tick and in-place changes (0.663599ms)
+✔ nested membership search reflects space renames and deletions (0.506934ms)
+✔ single item in multiple spaces, search, removal, and primary movement (4.011849ms)
+✔ validation rejects malformed, oversized, duplicate and self references (0.688538ms)
+✔ curation merges disjoint changes and deterministically cuts parent cycles (17.771954ms)
+✔ deleting primary promotes available membership; deleted metadata scrubbed (7.142786ms)
+✔ observed membership and relationship removal wins over stale edits (0.403538ms)
+✔ backup keeps hierarchy and relationships, portable ZIP remaps target IDs (33.334397ms)
+✔ YouTube thumbnails survive unavailable and partial metadata, explicit opt-out still hides them (4.366338ms)
+✔ portfolio adapter normalizes public link, rejects fabricated host and private network (2.430137ms)
+✔ worker resolves approved relative covers, strips dangerous remote images and login pages (31.142346ms)
+✔ public Instagram captions can serve as real titles; login metadata is not mistaken for a post (4.99653ms)
+✔ source classification validates host, video IDs and credentials; no arbitrary embed allowed (3.131069ms)
+✔ source schema and PDF limits reject invalid input, preserve exact bytes (6.309225ms)
+✔ source sync merges independent reflection/title and moment changes; tombstone removes payload (26.431836ms)
+✔ PDF and video records survive backup, portable Markdown ZIP and single Markdown export (47.980488ms)
+✔ fixed preview Worker rejects arbitrary requests and returns sanitized metadata only (19.430993ms)
+✔ ten distinct table starting points; templates are empty and valid (4.310638ms)
+✔ typed values and malformed input (2.589454ms)
+✔ bounds, duplicate ids, invalid view, and checklist data (1.655933ms)
+✔ CSV is readable and protects spreadsheet formulas (0.482876ms)
+✔ disjoint edits merge and overlapping row edits conflict (1.611051ms)
+✔ ZIP round trip retains table fields, rows and remaps library links (30.303969ms)
+✔ full backup preserves table exactly (17.486364ms)
+✔ valid date is calendar-correct; future and impossible dates rejected (1.982583ms)
+✔ profile metadata is bounded and unknown avatar/photo values discarded (2.205791ms)
+✔ profile validation requires a name and valid birth date (0.59116ms)
+✔ avatar photo metadata only permits bounded JPEG content hashes (0.510721ms)
+✔ No provider settings keeps app local/manual (1.152268ms)
+✔ Public project address and publishable key are normalized (1.001187ms)
+✔ Missing half of cloud configuration fails the build (1.082739ms)
+✔ Non-Supabase, credential-bearing, path and insecure URLs are rejected (0.412411ms)
+✔ Admin and secret keys never enter a production bundle (0.756158ms)
+✔ Legacy anon key is accepted by role, not arbitrary JWTs (0.211436ms)
+✔ IndexedDB stores workspace metadata and structured note in separate tables (47.470439ms)
+✔ database load preserves tag and appearance metadata (6.99242ms)
+✔ concurrent repository commit detects stale workspace and preserves newer data (16.26477ms)
+✔ partial snapshot cannot delete existing records (5.32856ms)
+✔ revision checkpoints are bounded and preserve previous document (44.446885ms)
+✔ rapid edits coalesce checkpoints; forced restore saves previous state (9.680231ms)
+✔ save queue advertises pending then saved after durable commit and keeps latest snapshot (6.0078ms)
+✔ failed save preserves pending snapshot for retry (7.885133ms)
+✔ asset blobs are separate, deduplicated, and accounted for (9.133521ms)
+✔ signature detection rejects SVG and spoofed extensions (0.557319ms)
+✔ PNG animation detected by chunk header not text (0.274694ms)
+✔ structured projection retains headings, lists, checklist state and media placeholder (0.586922ms)
+✔ atomic import appends notes and deduplicates matching assets without touching old notes (9.137588ms)
+✔ atomic import aborts unreferenced asset failure and leaves both tables unchanged (3.555795ms)
+✔ atomic import rejects stale workspace revisions (4.538702ms)
+✔ live workspace save queue snapshots latest value at flush, without mutating committed state (3.087237ms)
+✔ continuous input does not starve local persistence beyond maximum wait (1451.467876ms)
+✔ capability generator produces distinct 256-bit hex tokens and stable sha256 (16.343954ms)
+✔ link roundtrip preserves public config and secret exclusively in fragment (13.9713ms)
+✔ link parser rejects unsupported backend and secret key (1.474495ms)
+✔ demo link restricted to exact same loopback origin and secure hosted URL (0.52234ms)
+✔ shared document preserves formatting and bounds title and body (58.953388ms)
+✔ shared document blocks attachment nodes and unrecognized attrs (1.74704ms)
+✔ unavailable response has no note and valid response only includes scoped content (0.62887ms)
+✔ canonical public targets, credentials, ports and private hosts (8.320344ms)
+✔ worker parses public HTML and JSON without returning executable embed code (24.441344ms)
+✔ preview schema preserves legacy v1 and rejects malformed preview metadata (1.662ms)
+✔ preview survives sync projection, backup and portable note export (75.131064ms)
+✔ new records, independent fields and deterministic conflict copies merge without dropping content (33.565134ms)
+✔ disjoint notes and archive/trash changes survive three-way merge (3.567534ms)
+✔ cloud rejects invalid note references and unsafe keys (3.205393ms)
+✔ cloud config only permits publishable/anon keys and exact secure host (1.063937ms)
+✔ durable outbox and operation receipt handle lost acknowledgment without duplicate upload (80.398988ms)
+✔ offline edit and reconnection sync, independent changes and conflict copies persist on both devices (89.930898ms)
+✔ cloud replacement preserves prior local workspace recovery point and device settings (28.063318ms)
+✔ attach refuses cloud head changed after review (16.381191ms)
+✔ sync pause is durable and different account cannot use old baseline (15.194238ms)
+✔ media sync transfers blob bytes with verified digest and rejects corrupt remote blob (27.548266ms)
+✔ permanent deletion wins against concurrent offline edits, clears history, and does not resurrect on sync (49.428362ms)
+✔ space deletion is irreversible and concurrent moves into deleted space resolve to Inbox (3.564021ms)
+✔ two devices independently deleting the same note converge to the cloud marker (2.257549ms)
+✔ stale pending write from older client is rejected then recovered using cloud tombstones (39.332923ms)
+✔ museum cards have stable identity, validate type, and merge conversion independently of content (4.82641ms)
+✔ upgrading old baseline fetches existing card types without losing offline edits (20.377679ms)
+✔ 2.1 upgrade pulls full collection/emoji metadata without losing older offline edits (27.846551ms)
+✔ ZIP is round-trip checked, detects corruption and rejects traversal or duplicate paths (5.365195ms)
+✔ independent DEFLATE archive and safe relative media resolution (27.902268ms)
+✔ Markdown keeps structured marks, headings, task status, nested list and code (24.597045ms)
+✔ plain text stays literal; remote media and tables produce explicit warnings (0.974047ms)
+✔ portable package contains document text and tag metadata, not credentials (26.988722ms)
+✔ Word exporter writes real OOXML main part, style and numbered list definitions (18.887919ms)
+✔ portable museum cards round-trip in Markdown and retain type manifest in Word packages (5.80778ms)
+✔ titleless card portable package preserves missing title (4.053718ms)
+ℹ tests 178
+ℹ suites 0
+ℹ pass 178
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2451.499444
+
+=== xiii-kano-drawing-browser.log ===
+PASS Kanvas directly below K-notes
+PASS draw rectangle directly at pointer, smaller than a note
+PASS no modal for drawing
+PASS direct formatting changes border width
+PASS undo formatting restores border
+PASS redo formatting
+PASS Shift drag creates circle
+PASS backward arrow preserves drag direction
+PASS line endpoints can be repositioned
+PASS text saved in place
+PASS inline typography controls persist
+PASS text resizes from actual corner
+PASS duplicate creates independent native item
+PASS undo creation removes placement
+PASS redo returns placement
+PASS small drawing and text persisted after reload
+PASS chrome bounded at 2048
+PASS Legends finder does not overlap bottom tools at 2048
+PASS search does not collide with actions at 2048
+PASS chrome bounded at 1920
+PASS Legends finder does not overlap bottom tools at 1920
+PASS search does not collide with actions at 1920
+PASS chrome bounded at 1440
+PASS Legends finder does not overlap bottom tools at 1440
+PASS search does not collide with actions at 1440
+PASS chrome bounded at 1024
+PASS Legends finder does not overlap bottom tools at 1024
+PASS search does not collide with actions at 1024
+PASS chrome bounded at 768
+PASS Legends finder does not overlap bottom tools at 768
+PASS search does not collide with actions at 768
+PASS chrome bounded at 390
+PASS Legends finder does not overlap bottom tools at 390
+PASS search does not collide with actions at 390
+PASS chrome bounded at 320
+PASS Legends finder does not overlap bottom tools at 320
+PASS search does not collide with actions at 320
+PASS native Legends retained
+PASS native Legends opens without changing workspace bounds
+PASS no uncaught errors
+
+=== xiii-kano-native.log ===
+PASS Kanvas directly below K-notes
+PASS native Legends node created
+PASS native Legends can be dragged
+PASS expanded panel stays inside same native object
+PASS expanded native Legends widget is resizable
+PASS iframe is embedded in world
+PASS collapse unmounts embedded frame
+PASS native icon scales with canvas and locator restores zoom
+PASS line with editable stroke and arrowheads
+PASS formatted text is saved with size, alignment and weight
+PASS native Legends connects to another canvas object
+PASS recent session appears in rounded menu
+PASS saved session restores five native elements and connection
+PASS refresh saves the five native elements
+PASS hide removes native element and finder visually
+PASS right click restores Legends
+PASS search suggestion responds locally
+PASS no uncaught errors
+
+=== xiii-kano-regression.log ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@2.4.0 test:kanvas
+> node tests/kanvas.test-runner.cjs
+
+PASS Kanvas directly below K-notes
+PASS empty state is explicit
+PASS three new cards placed
+PASS fit publishes camera and hit targets atomically
+PASS pointer move updates geometry
+PASS pointer move uses the correct zoom-adjusted delta
+PASS resize changes width and height
+PASS resize uses the correct zoom-adjusted delta
+PASS multiple visual links
+PASS undo edge
+PASS redo edge
+PASS session visible in K-Library
+PASS saved session restores three items and two connections
+PASS focus hides sidebar
+PASS reload restores placements and edges
+PASS K-note can be referenced
+PASS K-note not in Library
+PASS companion opens live Kanvas without sidebar
+PASS new-tab Google search is present and focus mode hidden
+PASS same-account new tab uses the existing local board
+PASS mobile no document overflow
+PASS mobile heading and controls do not collide
+PASS reset removes only placements
+PASS undo reset restores canvas
+PASS offline companion reload restores all placements
+PASS canvas changes apply offline
+PASS Kanvas cards do not crowd Library
+PASS all three original canvas cards remain in K-Library
+PASS copy retains K-Library original
+PASS copy creates one global Library card
+PASS original K-note remains
+PASS blank canvas menu offers adding existing items
+PASS freeform text is placed directly
+PASS link capsule redirects without reader
+PASS image clipboard paste creates canvas-only media
+PASS no uncaught errors
+
+=== xiii-kano-scale.log ===
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> kano-notes@2.4.0 test:kanvas-scale
+> node tests/kanvas-scale.test-runner.cjs
+
+PASS 1,000 placements and 999 edges fit inside board
+PASS two-finger touch pinch zoom
+PASS bounded browser layout and no runtime errors
+

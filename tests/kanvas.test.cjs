@@ -4,7 +4,7 @@ const {mergeEntries,validateEntry}=require('./generated/sync-records.js')
 const p=(x=0,y=0,links=[])=>canvasPlacement(x,y,300,220,links)
 test('Kanvas accepts exact bounded placements and explicit removal',()=>{
  assert(validCanvas(p(),'a'));assert(validCanvas(null,'a'));assert(validCanvas(undefined,'a'))
- for(const bad of [{...p(),x:Infinity},{...p(),w:20},{...p(),x:1.3},{...p(),links:['a']},{...p(),links:['b','b']},{...p(),links:['https://bad']},{...p(),extra:true}])assert(!validCanvas(bad,'a'))
+ for(const bad of [{...p(),x:Infinity},{...p(),w:15},{...p(),x:1.3},{...p(),links:['a']},{...p(),links:['b','b']},{...p(),links:['https://bad']},{...p(),extra:true}])assert(!validCanvas(bad,'a'))
  assert.equal(canvasPlacement(2e9,0).x,1000000)
 })
 test('Kanvas merge combines independent moves and links and preserves older-client placements',()=>{

@@ -18,3 +18,13 @@ Object.assign(ICONS,{
  Circle:[["circle",{cx:12,cy:12,r:8}]],
  EyeOff:[["path",{d:"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9 5.4A10 10 0 0 1 12 5c6 0 10 7 10 7a15 15 0 0 1-3 3.6M6 6.8C3.4 9 2 12 2 12s4 7 10 7c1.2 0 2.3-.3 3.3-.7"}]]
 });
+Object.assign(ICONS,{
+ ArrowDraw:[["path",{d:"M4 20 20 4M11 4h9v9"}]],
+ AlignLeft:[["path",{d:"M4 6h16M4 10h10M4 14h16M4 18h10"}]],
+ AlignCenter:[["path",{d:"M4 6h16M7 10h10M4 14h16M7 18h10"}]],
+ AlignRight:[["path",{d:"M4 6h16M10 10h10M4 14h16M10 18h10"}]],
+ Bold:[["path",{d:"M6 4h7a4 4 0 0 1 0 8H6zm0 8h8a4 4 0 0 1 0 8H6Z"}]],
+ Italic:[["path",{d:"M11 4h9M4 20h9M15 4 9 20"}]],
+ Copy:[["rect",{x:8,y:8,width:12,height:12,rx:2}],["path",{d:"M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"}]],
+ RotateCcw:[["path",{d:"M3 12a9 9 0 1 1 3 6M3 12V5m0 7h7"}]]
+});
