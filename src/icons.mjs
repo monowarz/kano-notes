@@ -6,3 +6,15 @@ Object.assign(ICONS,{
 });
 Object.assign(ICONS,{Museum:[["path",{d:"M3 9h18L12 3 3 9ZM4 21h16M6 11v7m6-7v7m6-7v7M3 19h18"}]],GridNine:Array.from({length:9},(_,i)=>["rect",{x:3+i%3*7,y:3+Math.floor(i/3)*7,width:4,height:4,rx:1}]),Type:[["path",{d:"M4 6V4h16v2M12 4v16M8 20h8"}]],Save:[["path",{d:"M5 3h12l4 4v14H3V3h2Zm2 0v7h10V3M7 21v-7h10v7"}]]});
 export { ICONS };
+
+Object.assign(ICONS,{
+ GridNine:Array.from({length:9},(_,i)=>["circle",{cx:5+i%3*7,cy:5+Math.floor(i/3)*7,r:1.65,fill:"currentColor",stroke:"none"}]),
+ LibraryBig:[["rect",{x:3,y:4,width:14,height:16,rx:2}],["path",{d:"M7 8h6M7 12h6M20 6v12"}]],
+ Museum:[["rect",{x:3,y:4,width:14,height:16,rx:2}],["path",{d:"M7 8h6M7 12h6M20 6v12"}]],
+ Save:[["path",{d:"M6 3h12a2 2 0 0 1 2 2v16l-8-5-8 5V5a2 2 0 0 1 2-2Z"}],["path",{d:"M9 8h6"}]],
+ Legends:[["path",{d:"M3 7l7 4v10l-3-3v-5l-4-2zm18 0-7 4v10l3-3v-5l4-2zM12 2l2 4-2 3-2-3zm0 10 1.5 5-1.5 5-1.5-5z",fill:"currentColor",stroke:"none"}]],
+ Line:[["path",{d:"m4 20 16-16"}]],
+ Square:[["rect",{x:4,y:4,width:16,height:16,rx:1}]],
+ Circle:[["circle",{cx:12,cy:12,r:8}]],
+ EyeOff:[["path",{d:"M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9 5.4A10 10 0 0 1 12 5c6 0 10 7 10 7a15 15 0 0 1-3 3.6M6 6.8C3.4 9 2 12 2 12s4 7 10 7c1.2 0 2.3-.3 3.3-.7"}]]
+});

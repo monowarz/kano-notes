@@ -8,7 +8,7 @@ import type {MuseumSource,MuseumPreview} from './museum-source'
 import type {MuseumConnection} from './curation'
 import type {MuseumTable} from './museum-table'
 import type {CanvasPlacement} from "./kanvas"
-export type NoteRecord = { museumCanvas?:CanvasPlacement|null; museumCollection?:'library'|'knotes'|'kanvas'; museumColor?:string|null; museumCanvasText?:true; museumSession?:import('./collections').MuseumSession; museumTable?:MuseumTable; museumSpaceIds?:string[]; museumConnections?:MuseumConnection[]; museumSource?:MuseumSource;museumPreview?:MuseumPreview; itemType?:ItemType; id:string; title:string; body:string; document?:JSONContent; updated:string; created:string; tags:string[]; [key:string]:unknown }
+export type NoteRecord = { museumCanvas?:CanvasPlacement|null; museumCollection?:'library'|'knotes'|'kanvas'; museumColor?:string|null; museumCanvasText?:true; museumCanvasDecor?:import('./collections').CanvasDecor; museumSession?:import('./collections').MuseumSession; museumTable?:MuseumTable; museumSpaceIds?:string[]; museumConnections?:MuseumConnection[]; museumSource?:MuseumSource;museumPreview?:MuseumPreview; itemType?:ItemType; id:string; title:string; body:string; document?:JSONContent; updated:string; created:string; tags:string[]; [key:string]:unknown }
 export type Workspace = {version:number; notes:NoteRecord[]; settings:Record<string,unknown>; spaces:unknown[]; tagLibrary:unknown[]; lastId?:string; [key:string]:unknown}
 type Metadata = Omit<Workspace,'notes'> & {id:'workspace'; revision:number}
 export type Asset = {id:string; hash:string; name:string; mime:string; width:number;height:number; size:number; blob:Blob; poster?:Blob; createdAt:number;lastUsedAt?:number}

@@ -27,3 +27,16 @@ test('deletion removes placement, malformed metadata rejected, explicit null syn
  assert.equal(validateEntry({...note(p()),payload:{...note(p()).payload,deleted:true}}).payload.museumCanvas,undefined)
  const merged=await mergeEntries([note(p())],[note(null)],[note(p(80,0))]);assert.equal(merged.entries[0].payload.museumCanvas,null)
 })
+
+test('native Kanvas decor is validated, survives older-client writes and is removed from tombstones',async()=>{
+ const decor={version:1,kind:'line',fontSize:24,align:'left',bold:false,italic:false,color:null,fill:null,stroke:2,dash:false,arrow:'end',direction:'diagonal'}
+ const base=note(p());base.payload.museumCollection='kanvas';base.payload.museumCanvasDecor=decor
+ assert.deepEqual(validateEntry(base).payload.museumCanvasDecor,decor)
+ for(const bad of [{...decor,stroke:50},{...decor,color:'url(malicious)'},{...decor,kind:'script'},{...decor,fontSize:100},{...decor,other:true}]){
+  assert.throws(()=>validateEntry({...base,payload:{...base.payload,museumCanvasDecor:bad}}),/canonical collection/)
+ }
+ assert.throws(()=>validateEntry({...base,payload:{...base.payload,museumCollection:'library'}}),/canonical collection/)
+ const old=note(p(50,0),'Older client');old.payload.museumCollection='kanvas'
+ const merged=await mergeEntries([base],[old],[base]);assert.deepEqual(merged.entries[0].payload.museumCanvasDecor,decor)
+ assert.equal(validateEntry({...base,payload:{...base.payload,deleted:true}}).payload.museumCanvasDecor,undefined)
+})

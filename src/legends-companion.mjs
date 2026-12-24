@@ -1,52 +1,42 @@
-// Independent, opt-in screen-space widget. No Kano records or Firebase secrets.
+// Native Kanvas object + independent camera locator. Connection URL remains device-local.
 const KEY='kano:legends-companion:v1';
 const CUSTOM=typeof __KANO_LEGENDS_ORIGIN__==='string'?__KANO_LEGENDS_ORIGIN__:'';
 export function legendsOrigin(value,custom=CUSTOM){
- try{
-  const u=new URL(String(value).trim());
-  if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||u.port)return '';
-  if(/^([a-z0-9-]+)\.(web\.app|firebaseapp\.com)$/.test(u.hostname)||u.origin===custom)return u.origin;
- }catch{}
- return '';
+ try{const u=new URL(String(value).trim());if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash||u.port)return '';if(/^([a-z0-9-]+)\.(web\.app|firebaseapp\.com)$/.test(u.hostname)||u.origin===custom)return u.origin}catch{}return '';
 }
-const create=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
-const clamp=(n,a,b)=>Math.min(Math.max(n,a),Math.max(a,b));
-export function createLegendsCompanion(viewport){
+export function createLegendsCompanion(viewport,{icon,hydrate,ensure,focus,repaint}){
  let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{}
- let state={origin:legendsOrigin(saved.origin),hidden:saved.hidden===true,x:Number.isFinite(saved.x)?clamp(saved.x,0,1):1,y:Number.isFinite(saved.y)?clamp(saved.y,0,1):1};
+ const state={origin:legendsOrigin(saved.origin),hidden:saved.hidden===true},nodes=new Map();let opened=null;
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
- const shell=create('div','kv-legends'),orb=create('button','kv-legends-orb'),hide=create('button','kv-legends-hide','×'),panel=create('section','kv-legends-panel'),bar=create('header','kv-legends-header'),heading=create('strong','','Legends'),settings=create('button','kv-legends-control','Connect'),close=create('button','kv-legends-control','×'),body=create('div','kv-legends-body');
- orb.type=hide.type=settings.type=close.type='button';orb.title='Open Legends · drag to move';orb.setAttribute('aria-label','Open Legends tasks');orb.setAttribute('aria-expanded','false');hide.title='Hide Legends from Kanvas';hide.setAttribute('aria-label','Hide Legends');close.title='Collapse Legends';close.setAttribute('aria-label','Close Legends panel');
- orb.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 57 19v29L32 60 7 48V19Z" fill="none" stroke="#d4b275" stroke-width="2"/><path d="M15 20 28 28v18l-6-6V31l-7-4zm34 0-13 8v18l6-6V31l7-4zM32 13l4 8-4 5-4-5zm0 20 3 11-3 9-3-9z" fill="#e6c27c"/></svg>';
- bar.append(heading,settings,close);panel.append(bar,body);panel.setAttribute('aria-label','Legends companion');panel.inert=true;panel.hidden=true;shell.append(orb,hide);viewport.append(shell,panel);
- let opened=false,drag=null,suppress=false,timer=0;
- const position=()=>{const w=viewport.clientWidth,h=viewport.clientHeight;if(w<1||h<1)return;const x=12+state.x*Math.max(0,w-80),y=12+state.y*Math.max(0,h-80);shell.style.left=x+'px';shell.style.top=y+'px';};
- const stop=e=>e.stopPropagation();for(const el of [shell,panel])for(const event of ['pointerdown','pointerup','pointermove','wheel','contextmenu','dblclick','keydown'])el.addEventListener(event,stop);
- function renderConnect(){
-  body.replaceChildren();const form=create('form','kv-legends-connect'),p=create('p','','Connect your own Legends web app. Sign in inside the panel; your Kanvas data stays separate.'),label=create('label','','Legends HTTPS address'),input=create('input'),go=create('button','kv-legends-connect-go','Connect'),feedback=create('p','kv-legends-feedback');
-  input.type='url';input.placeholder='https://your-project.web.app';input.value=state.origin;input.required=true;input.autocomplete='off';label.append(input);go.type='submit';feedback.setAttribute('role','status');form.append(p,label,go,feedback);form.onsubmit=e=>{e.preventDefault();const origin=legendsOrigin(input.value);if(!origin||origin===location.origin){feedback.textContent='Enter a Firebase Hosting address or the exact custom origin allowed in your Kano build.';return}state.origin=origin;save();renderFrame()};body.append(form);
-  if(state.origin){const disconnect=create('button','kv-legends-control','Disconnect');disconnect.type='button';disconnect.onclick=()=>{state.origin='';save();renderConnect()};body.append(disconnect)}
-  settings.hidden=true;
+ const locator=document.createElement('button');locator.className='kv-legends-locator';locator.type='button';locator.title='Find Legends on Kanvas';locator.setAttribute('aria-label',locator.title);locator.innerHTML=icon('Legends');viewport.append(locator);hydrate(locator);
+ const theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
+ function slot(id){return nodes.get(id)?.querySelector('.kv-legends-slot')}
+ function render(id){
+  const box=slot(id);if(!box)return;const article=nodes.get(id),isOpen=opened===id;
+  article.classList.toggle('expanded',isOpen);article.setAttribute('aria-expanded',String(isOpen));
+  box.innerHTML='<div class="kv-legends-native-header"><span class="kv-legends-glyph" title="Drag to move · click to open">'+icon('Legends')+'</span>'+(isOpen?'<strong>Legends</strong><button type="button" class="kv-legends-interactive" data-l-control="settings" title="Connection settings" aria-label="Connection settings">'+icon('Settings')+'</button><button type="button" class="kv-legends-interactive" data-l-control="close" aria-label="Collapse Legends">'+icon('X')+'</button>':'<button type="button" class="kv-legends-native-hide kv-legends-interactive" aria-label="Hide Legends" title="Hide Legends">'+icon('X')+'</button>')+'</div>'+(isOpen?'<div class="kv-legends-body kv-legends-interactive"></div>':'');hydrate(box);
+  box.querySelector('.kv-legends-native-hide')?.addEventListener('click',()=>setHidden(true));
+  if(!isOpen)return;
+  box.querySelector('[data-l-control=close]').onclick=()=>collapse();
+  box.querySelector('[data-l-control=settings]').onclick=()=>connectForm(id);
+  frame(id);
  }
- function renderFrame(){
-  body.replaceChildren();if(!state.origin)return renderConnect();
-  const frame=create('iframe','kv-legends-frame');frame.title='Legends — your quests and weekly oaths';frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');frame.referrerPolicy='no-referrer';frame.src=state.origin+'/?surface=kano';frame.loading='lazy';
-  const link=create('a','kv-legends-open','Open Legends in its own tab');link.href=state.origin;link.target='_blank';link.rel='noopener noreferrer';body.append(frame,link);settings.hidden=false;settings.textContent='Settings';
+ function connectForm(id){
+  const body=slot(id)?.querySelector('.kv-legends-body');if(!body)return;
+  body.innerHTML='<form class="kv-legends-connect"><label>Legends web app address<input type="url" required placeholder="https://your-project.web.app"></label><button class="primary" type="submit">Connect</button><p role="status"></p></form>';
+  const form=body.querySelector('form');form.querySelector('input').value=state.origin;form.onsubmit=e=>{e.preventDefault();const origin=legendsOrigin(form.querySelector('input').value);if(!origin||origin===location.origin){form.querySelector('p').textContent='Use your Firebase Hosting address or an allowed custom origin.';return}state.origin=origin;save();frame(id)};
+  if(state.origin){const b=document.createElement('button');b.className='secondary';b.textContent='Disconnect';b.onclick=()=>{state.origin='';save();connectForm(id)};body.append(b)}
  }
- function showPanel(){
-  if(opened||state.hidden)return;clearTimeout(timer);opened=true;panel.hidden=false;panel.inert=false;orb.setAttribute('aria-expanded','true');renderFrame();requestAnimationFrame(()=>{if(opened)panel.classList.add('open')});
+ function frame(id){
+  const body=slot(id)?.querySelector('.kv-legends-body');if(!body)return;if(!state.origin)return connectForm(id);body.replaceChildren();
+  const f=document.createElement('iframe');f.className='kv-legends-frame';f.title='Legends quests and oaths';f.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');f.referrerPolicy='no-referrer';f.src=state.origin+'/?surface=kano&theme='+theme();
+  body.append(f);
  }
- function collapse(){
-  if(!opened)return;opened=false;panel.classList.remove('open');panel.inert=true;orb.setAttribute('aria-expanded','false');
-  clearTimeout(timer);timer=setTimeout(()=>{if(!opened){panel.hidden=true;body.replaceChildren()}},180);
- }
- function setHidden(value){state.hidden=!!value;shell.hidden=state.hidden;if(state.hidden)collapse();else position();save()}
- orb.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:shell.offsetLeft,oy:shell.offsetTop,moved:false};orb.setPointerCapture(e.pointerId)});
- orb.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.moved&&Math.hypot(dx,dy)<5)return;drag.moved=true;const w=Math.max(0,viewport.clientWidth-80),h=Math.max(0,viewport.clientHeight-80);state.x=w?clamp((drag.ox+dx-12)/w,0,1):0;state.y=h?clamp((drag.oy+dy-12)/h,0,1):0;position()});
- const finish=e=>{if(drag?.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(moved){suppress=true;save();setTimeout(()=>{suppress=false},0)}};
- orb.addEventListener('pointerup',finish);orb.addEventListener('pointercancel',finish);
- orb.onclick=()=>{if(!suppress)(opened?collapse():showPanel())};hide.onclick=()=>setHidden(true);close.onclick=()=>{collapse();orb.focus()};settings.onclick=renderConnect;
- panel.addEventListener('keydown',e=>{if(e.key==='Escape'){collapse();orb.focus()}});
- new ResizeObserver(position).observe(viewport);shell.hidden=state.hidden;position();
- return {visible:()=>!state.hidden,toggle:()=>setHidden(!state.hidden),restore:()=>setHidden(false),collapse,reset:()=>{state.x=1;state.y=1;position();save()}};
+ function collapse(){if(!opened)return;const id=opened;opened=null;render(id);repaint()}
+ function togglePanel(id){if(opened===id){collapse();return}collapse();opened=id;render(id);repaint()}
+ function setHidden(v){state.hidden=v;locator.hidden=v;if(v)collapse();for(const node of nodes.values())node.hidden=v;save();repaint()}
+ function find(){if(state.hidden)setHidden(false);const id=ensure();if(id)focus(id)}
+ locator.onclick=find;locator.hidden=state.hidden;
+ new MutationObserver(()=>{for(const node of nodes.values())node.querySelector('iframe')?.contentWindow?.postMessage({type:'kano-theme',theme:theme()},state.origin||location.origin)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ return {attach(node,id){if(nodes.get(id)===node)return;nodes.set(id,node);render(id)},prune(ids){for(const [id] of nodes)if(!ids.has(id)){nodes.delete(id);if(opened===id)opened=null}},expanded:id=>opened===id,togglePanel,collapse,visible:()=>!state.hidden,toggle:()=>{setHidden(!state.hidden);if(!state.hidden)find()},restore:()=>setHidden(false),reset:find};
 }
